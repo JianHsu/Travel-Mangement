@@ -46,7 +46,7 @@
         <div>
           <div class="flex items-center gap-1.5">
             <h1 class="font-bold text-slate-900 text-base leading-tight">TripSync</h1>
-            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v1.2.0</span>
+            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v1.3.0</span>
           </div>
           <p id="mode-badge" class="text-[11px] font-medium text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded inline-block">Demo 預覽模式</p>
         </div>
@@ -193,7 +193,7 @@
 
   <!-- 頁尾版本資訊 -->
   <footer class="py-4 text-center text-xs text-slate-400">
-    TripSync &middot; 版本 <span id="app-version-footer">v1.2.0</span>
+    TripSync &middot; 版本 <span id="app-version-footer">v1.3.0</span>
   </footer>
 
   <!-- Modal: 新增 / 編輯 行程與權限管理 -->
@@ -352,7 +352,7 @@
     // =========================================================================
     // 1. 狀態與預設 Demo 資料
     // =========================================================================
-    const APP_VERSION = 'v1.2.0';
+    const APP_VERSION = 'v1.3.0';
     // 安全讀寫 localStorage (避免在 iframe / 預覽環境 / 無痕模式拋出錯誤導致所有按鈕失效)
     const memoryStorage = {};
     function safeGetStorage(key) {
@@ -421,14 +421,21 @@
       ]
     };
 
-    // 管理員密碼 (修改 Google 試算表連線網址時使用)
-    const ADMIN_PIN = 'admin1234';
-
-    // Google Apps Script 後端程式碼範本
+    // Google Apps Script 後端程式碼範本 (管理員密碼改由後端驗證，不寫在公開前端)
     const GAS_TEMPLATE = `function doPost(e) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const data = JSON.parse(e.postData.contents);
   const action = data.action;
+
+  // 管理員密碼 (寫死於後端 Apps Script，部署前請自行修改)
+  const ADMIN_PIN = 'admin1234';
+  if (action === 'verifyAdmin') {
+    const reqAdminPin = String(data.admin_pin || '').trim();
+    if (reqAdminPin === ADMIN_PIN) {
+      return jsonRes({ ok: true });
+    }
+    return jsonRes({ ok: false, error: '管理員密碼錯誤' });
+  }
 
   const getRows = (name) => {
     const sheet = ss.getSheetByName(name);
@@ -980,28 +987,71 @@ function jsonRes(obj) {
     function closeModal(id) {
       document.getElementById(id).classList.add('hidden');
     }
-    function saveApiUrl() {
+    async function verifyAdminWithTarget(targetUrl, adminPin) {
+      if (!adminPin) {
+        showToast('請輸入管理員密碼', 'error');
+        return false;
+      }
+      if (!targetUrl) {
+        showToast('請輸入要驗證的 Google Apps Script 網址', 'error');
+        return false;
+      }
+      try {
+        const res = await fetch(targetUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'verifyAdmin', admin_pin: adminPin })
+        });
+        const result = await res.json();
+        if (!result.ok) {
+          showToast(result.error || '管理員密碼錯誤', 'error');
+          return false;
+        }
+        return true;
+      } catch (err) {
+        showToast('無法連線至後端驗證密碼，請檢查網址是否正確', 'error');
+        return false;
+      }
+    }
+    async function saveApiUrl() {
       const adminPin = document.getElementById('admin-pin-input').value.trim();
-      if (adminPin !== ADMIN_PIN) {
-        showToast('請先輸入正確的管理員密碼才能修改連線設定', 'error');
+      const val = document.getElementById('api-url-input').value.trim();
+
+      if (val) {
+        const ok = await verifyAdminWithTarget(val, adminPin);
+        if (!ok) return;
+      } else if (API_URL) {
+        const ok = await verifyAdminWithTarget(API_URL, adminPin);
+        if (!ok) return;
+      } else {
+        showToast('目前已是 Demo 預覽模式', 'info');
+        closeModal('setup-modal');
         return;
       }
-      const val = document.getElementById('api-url-input').value.trim();
+
       API_URL = val;
       safeSetStorage('tripsync_api_url', val);
       updateModeBadge();
       closeModal('setup-modal');
-      showToast(val ? '已儲存 Google 試算表網址，請重新登入' : '已切回 Demo 模式', 'success');
+      showToast(val ? '驗證成功！已連線 Google 試算表，請重新登入' : '驗證成功！已切回 Demo 模式', 'success');
       logout();
     }
-    function clearApiUrl() {
-      const adminPin = document.getElementById('admin-pin-input').value.trim();
-      if (adminPin !== ADMIN_PIN) {
-        showToast('請先輸入正確的管理員密碼才能切回 Demo 模式', 'error');
+    async function clearApiUrl() {
+      if (!API_URL) {
+        showToast('目前已是 Demo 預覽模式', 'info');
         return;
       }
+      const adminPin = document.getElementById('admin-pin-input').value.trim();
+      const ok = await verifyAdminWithTarget(API_URL, adminPin);
+      if (!ok) return;
+
       document.getElementById('api-url-input').value = '';
-      saveApiUrl();
+      API_URL = '';
+      safeSetStorage('tripsync_api_url', '');
+      updateModeBadge();
+      closeModal('setup-modal');
+      showToast('驗證成功！已切回 Demo 模式', 'success');
+      logout();
     }
     function copyGasCode() {
       const el = document.getElementById('gas-code');
