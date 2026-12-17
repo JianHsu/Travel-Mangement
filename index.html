@@ -94,7 +94,7 @@
         <form onsubmit="handleLogin(event)" class="space-y-4">
           <div>
             <label class="block text-sm font-medium text-slate-700 mb-1.5">Email 帳號</label>
-            <input type="email" id="login-email" required placeholder="例如: alice@example.com"
+            <input type="email" id="login-email" required placeholder="例如：alice@example.com"
               class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition text-base">
           </div>
           <div>
@@ -175,23 +175,29 @@
           </div>
         </div>
 
-        <!-- 參與者名單標籤 -->
         <div class="mt-4 pt-4 border-t border-slate-100 flex items-center gap-2 flex-wrap">
-          <span class="text-xs font-medium text-slate-500"><i class="fa-solid fa-user-group mr-1"></i>共同編輯者：</span>
-          <div id="detail-members" class="flex flex-wrap gap-1.5"></div>
+          <span class="text-xs text-slate-500 font-medium"><i class="fa-solid fa-user-group mr-1"></i>共同編輯者：</span>
+          <div id="detail-members" class="flex items-center gap-1.5 flex-wrap"></div>
         </div>
       </div>
 
-      <!-- 天數切換標籤列 + 新增景點按鈕 -->
-      <div class="flex items-center justify-between gap-2">
-        <div id="day-tabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
+      <!-- 功能與天數切換標籤列 (分兩列顯示) -->
+      <div class="space-y-2.5">
+        <!-- 第一列：重要資訊、分帳記帳、行前清單 + 主新增按鈕 -->
+        <div class="flex items-center justify-between gap-2">
+          <div id="feature-tabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+            <!-- 由 JS 動態產生 -->
+          </div>
+          <button onclick="handlePrimaryAdd()" id="primary-add-btn"
+            class="bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl shadow-sm transition flex items-center gap-1.5 shrink-0">
+            <i class="fa-solid fa-plus"></i>
+            <span id="primary-add-label">新增景點</span>
+          </button>
+        </div>
+        <!-- 第二列：日期與備選清單 -->
+        <div id="day-tabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
           <!-- 由 JS 動態產生 -->
         </div>
-        <button onclick="handlePrimaryAdd()" id="primary-add-btn"
-          class="bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl shadow-sm transition flex items-center gap-1.5 shrink-0">
-          <i class="fa-solid fa-plus"></i>
-          <span id="primary-add-label">新增景點</span>
-        </button>
       </div>
 
       <!-- 時間軸 / 備選清單內容 -->
@@ -426,7 +432,7 @@
     // =========================================================================
     // 1. 狀態與預設 Demo 資料
     // =========================================================================
-    const APP_VERSION = 'v2.0.0';
+    const APP_VERSION = 'v2.0.1';
     const BACKLOG_CATEGORIES = ['全部', '美食', '景點', '購物', '住宿', '交通', '其他'];
     const INFO_CATEGORIES = ['全部', '機票', '天氣', '住宿', '交通', '保險', '緊急聯絡', '其他'];
     const DEFAULT_RATES = { JPY: 0.215, KRW: 0.023, THB: 0.94, USD: 32.2, EUR: 34.8 };
@@ -818,7 +824,7 @@ function jsonRes(obj) {
       const syncBtn = document.getElementById('sync-btn');
       if (syncBtn) syncBtn.classList.remove('hidden');
       document.getElementById('user-avatar').textContent = (currentUser.name || currentUser.email).slice(0, 1).toUpperCase();
-      document.getElementById('welcome-text').textContent = `目前帳號：${currentUser.email}`;
+      document.getElementById('welcome-text').textContent = `目前帳號：${getDisplayName(currentUser.email)}`;
     }
 
     function goHome() {
@@ -1044,7 +1050,7 @@ function jsonRes(obj) {
       document.getElementById('delete-trip-btn').classList.toggle('hidden', !isOwner);
 
       document.getElementById('detail-members').innerHTML = trip.members.map(m =>
-        `<span class="text-[11px] font-medium bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full">${escapeHtml(m)}</span>`
+        `<span class="text-[11px] font-medium bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full">${escapeHtml(getDisplayName(m))}</span>`
       ).join('');
 
       renderDayTabs();
@@ -1057,6 +1063,38 @@ function jsonRes(obj) {
       const totalDays = Math.max(1, Math.min(30, Math.round((end - start) / 86400000) + 1));
       if (currentDay > totalDays) currentDay = 1;
 
+      // 第一列：重要資訊、分帳記帳、行前清單
+      const featureTabs = document.getElementById('feature-tabs');
+      let featureHtml = '';
+      const infoCount = allItemsCache.filter(i => String(i.trip_id) === String(currentTrip.id) && Number(i.day) === -1).length;
+      const isInfoActive = Number(currentDay) === -1;
+      featureHtml += `<button onclick="selectDay(-1)"
+        class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5 ${isInfoActive ? 'bg-indigo-600 text-white shadow-sm' : 'bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100'}">
+        <i class="fa-solid fa-circle-info text-xs"></i>
+        <span>重要資訊</span>
+        ${infoCount > 0 ? `<span class="text-[11px] px-1.5 py-0.2 rounded-full ${isInfoActive ? 'bg-white/25 text-white' : 'bg-indigo-200/70 text-indigo-800'}">${infoCount}</span>` : ''}
+      </button>`;
+
+      const expCount = allItemsCache.filter(i => String(i.trip_id) === String(currentTrip.id) && Number(i.day) === -2).length;
+      const isExpActive = Number(currentDay) === -2;
+      featureHtml += `<button onclick="selectDay(-2)"
+        class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5 ${isExpActive ? 'bg-emerald-600 text-white shadow-sm' : 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'}">
+        <i class="fa-solid fa-wallet text-xs"></i>
+        <span>分帳記帳</span>
+        ${expCount > 0 ? `<span class="text-[11px] px-1.5 py-0.2 rounded-full ${isExpActive ? 'bg-white/25 text-white' : 'bg-emerald-200/70 text-emerald-800'}">${expCount}</span>` : ''}
+      </button>`;
+
+      const chkItems = allItemsCache.filter(i => String(i.trip_id) === String(currentTrip.id) && Number(i.day) === -3);
+      const isChkActive = Number(currentDay) === -3;
+      featureHtml += `<button onclick="selectDay(-3)"
+        class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5 ${isChkActive ? 'bg-teal-600 text-white shadow-sm' : 'bg-teal-50 text-teal-700 border border-teal-200 hover:bg-teal-100'}">
+        <i class="fa-solid fa-list-check text-xs"></i>
+        <span>行前清單</span>
+        ${chkItems.length > 0 ? `<span class="text-[11px] px-1.5 py-0.2 rounded-full ${isChkActive ? 'bg-white/25 text-white' : 'bg-teal-200/70 text-teal-800'}">${chkItems.length}</span>` : ''}
+      </button>`;
+      if (featureTabs) featureTabs.innerHTML = featureHtml;
+
+      // 第二列：日期與備選清單
       const tabs = document.getElementById('day-tabs');
       let html = '';
       for (let d = 1; d <= totalDays; d++) {
@@ -1073,30 +1111,6 @@ function jsonRes(obj) {
         <i class="fa-solid fa-bookmark text-xs"></i>
         <span>備選清單</span>
         ${backlogCount > 0 ? `<span class="text-[11px] px-1.5 py-0.2 rounded-full ${isBacklogActive ? 'bg-white/25 text-white' : 'bg-amber-200/70 text-amber-800'}">${backlogCount}</span>` : ''}
-      </button>`;
-      const infoCount = allItemsCache.filter(i => String(i.trip_id) === String(currentTrip.id) && Number(i.day) === -1).length;
-      const isInfoActive = Number(currentDay) === -1;
-      html += `<button onclick="selectDay(-1)"
-        class="px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5 ${isInfoActive ? 'bg-indigo-600 text-white shadow-sm' : 'bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100'}">
-        <i class="fa-solid fa-circle-info text-xs"></i>
-        <span>重要資訊</span>
-        ${infoCount > 0 ? `<span class="text-[11px] px-1.5 py-0.2 rounded-full ${isInfoActive ? 'bg-white/25 text-white' : 'bg-indigo-200/70 text-indigo-800'}">${infoCount}</span>` : ''}
-      </button>`;
-      const expCount = allItemsCache.filter(i => String(i.trip_id) === String(currentTrip.id) && Number(i.day) === -2).length;
-      const isExpActive = Number(currentDay) === -2;
-      html += `<button onclick="selectDay(-2)"
-        class="px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5 ${isExpActive ? 'bg-emerald-600 text-white shadow-sm' : 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'}">
-        <i class="fa-solid fa-wallet text-xs"></i>
-        <span>分帳記帳</span>
-        ${expCount > 0 ? `<span class="text-[11px] px-1.5 py-0.2 rounded-full ${isExpActive ? 'bg-white/25 text-white' : 'bg-emerald-200/70 text-emerald-800'}">${expCount}</span>` : ''}
-      </button>`;
-      const chkItems = allItemsCache.filter(i => String(i.trip_id) === String(currentTrip.id) && Number(i.day) === -3);
-      const isChkActive = Number(currentDay) === -3;
-      html += `<button onclick="selectDay(-3)"
-        class="px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5 ${isChkActive ? 'bg-teal-600 text-white shadow-sm' : 'bg-teal-50 text-teal-700 border border-teal-200 hover:bg-teal-100'}">
-        <i class="fa-solid fa-list-check text-xs"></i>
-        <span>行前清單</span>
-        ${chkItems.length > 0 ? `<span class="text-[11px] px-1.5 py-0.2 rounded-full ${isChkActive ? 'bg-white/25 text-white' : 'bg-teal-200/70 text-teal-800'}">${chkItems.length}</span>` : ''}
       </button>`;
       tabs.innerHTML = html;
 
@@ -1183,6 +1197,44 @@ function jsonRes(obj) {
       }
       let items = allItemsCache
         .filter(i => String(i.trip_id) === String(currentTrip.id) && Number(i.day) === Number(currentDay));
+
+      let categoryBarHtml = '';
+      if (isBacklog) {
+        categoryBarHtml = `<div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+          ${BACKLOG_CATEGORIES.map(cat => {
+            const active = currentBacklogCategory === cat;
+            return `<button onclick="selectBacklogCategory('${cat}')" class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${active ? 'bg-amber-500 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200 hover:bg-amber-50'}">${cat}</button>`;
+          }).join('')}
+        </div>`;
+        if (currentBacklogCategory !== '全部') {
+          items = items.filter(i => parseItemMeta(i.notes).category === currentBacklogCategory);
+        }
+      } else if (isInfo) {
+        categoryBarHtml = `<div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+          ${INFO_CATEGORIES.map(cat => {
+            const active = currentInfoCategory === cat;
+            return `<button onclick="selectInfoCategory('${cat}')" class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${active ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200 hover:bg-indigo-50'}">${cat}</button>`;
+          }).join('')}
+        </div>`;
+        if (currentInfoCategory !== '全部') {
+          items = items.filter(i => parseItemMeta(i.notes).category === currentInfoCategory);
+        }
+      } else {
+        items.sort((a, b) => formatTime(a.time).localeCompare(formatTime(b.time)));
+      }
+
+      if (items.length === 0) {
+        const emptyIcon = isBacklog ? 'fa-bookmark' : (isInfo ? 'fa-circle-info' : 'fa-map-pin');
+        const emptyText = isBacklog ? '目前此分類還沒有備選景點，點擊「新增備選」開始收集！'
+          : isInfo ? '目前此分類還沒有重要資訊，可記錄機票、天氣、保險或住宿備註！'
+          : '這一天還沒有安排景點，點擊右上角「新增景點」開始規劃吧！';
+        container.innerHTML = categoryBarHtml + `<div class="bg-white rounded-3xl border border-dashed border-slate-300 p-8 text-center">
+          <i class="fa-solid ${emptyIcon} text-3xl text-slate-300 mb-2"></i>
+          <p class="text-sm text-slate-500">${emptyText}</p>
+        </div>`;
+        return;
+      }
+
       const cardsHtml = items.map((item, idx) => {
         const loc = (item.location || '').trim();
         const displayTime = formatTime(item.time);
@@ -1338,7 +1390,7 @@ function jsonRes(obj) {
           const color = rounded > 0 ? 'text-emerald-700 bg-emerald-50' : rounded < 0 ? 'text-rose-700 bg-rose-50' : 'text-slate-600 bg-slate-50';
           const text = rounded > 0 ? `應收回 ${rounded.toLocaleString()}` : rounded < 0 ? `應付 ${Math.abs(rounded).toLocaleString()}` : '已結清';
           return `<div class="flex items-center justify-between text-xs px-3 py-2 rounded-xl ${color}">
-            <span class="font-medium truncate">${escapeHtml(person)}</span>
+            <span class="font-medium truncate">${escapeHtml(getDisplayName(person))}</span>
             <span class="font-bold shrink-0 ml-2">${cur} ${text}</span>
           </div>`;
         }).join('');
@@ -1355,7 +1407,7 @@ function jsonRes(obj) {
         return `<div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex items-center justify-between gap-3">
           <div class="min-w-0">
             <h4 class="font-bold text-slate-900 text-sm truncate">${escapeHtml(it.title)}</h4>
-            <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(exp.payer)} 先墊 · ${exp.participants.length} 人分攤</p>
+            <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(getDisplayName(exp.payer))} 先墊 · ${exp.participants.length} 人分攤</p>
           </div>
           <div class="flex items-center gap-2 shrink-0">
             <span class="text-sm font-bold text-emerald-700">${escapeHtml(exp.currency)} ${exp.amount.toLocaleString()}</span>
@@ -1382,12 +1434,12 @@ function jsonRes(obj) {
       document.getElementById('exp-amount').value = exp.amount;
 
       document.getElementById('exp-payer').innerHTML = currentTrip.members.map(m =>
-        `<option value="${escapeHtml(m)}" ${m === exp.payer ? 'selected' : ''}>${escapeHtml(m)}</option>`
+        `<option value="${escapeHtml(m)}" ${m === exp.payer ? 'selected' : ''}>${escapeHtml(getDisplayName(m))}</option>`
       ).join('');
       document.getElementById('exp-participants').innerHTML = currentTrip.members.map(m =>
         `<label class="inline-flex items-center gap-1.5 text-xs bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl cursor-pointer">
           <input type="checkbox" class="exp-part-cb accent-emerald-600" value="${escapeHtml(m)}" ${exp.participants.includes(m) ? 'checked' : ''}>
-          <span>${escapeHtml(m)}</span>
+          <span>${escapeHtml(getDisplayName(m))}</span>
         </label>`
       ).join('');
       document.getElementById('expense-modal').classList.remove('hidden');
@@ -1701,10 +1753,19 @@ function jsonRes(obj) {
     function escapeHtml(str) {
       return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
     }
+    // 將 Email 轉換為顯示暱稱（目前使用者優先顯示 Users 表的 name，其他成員顯示 @ 前的帳號）
+    function getDisplayName(email) {
+      const e = String(email || '').trim().toLowerCase();
+      if (!e) return '';
+      if (currentUser && String(currentUser.email || '').toLowerCase() === e && currentUser.name) {
+        return currentUser.name;
+      }
+      return e.split('@')[0];
+    }
   </script>
   <!-- 頁尾版本號 -->
   <footer class="w-full max-w-3xl mx-auto px-4 py-6 text-center text-xs text-slate-400">
-    TripSync · 版本 <span id="app-version-footer">v2.0.0</span>
+    TripSync · 版本 <span id="app-version-footer">v2.0.1</span>
   </footer>
 </body>
 </html>
