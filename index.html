@@ -175,66 +175,66 @@
       <div class="flex items-center justify-between gap-2">
         <div id="day-tabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
           <!-- 由 JS 動態產生 -->
-        </div>
-        <button onclick="openItemModal()"
-          class="bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold px-3.5 py-2.5 rounded-xl shadow-sm transition flex items-center gap-1.5 shrink-0">
-          <i class="fa-solid fa-plus"></i>
-          <span>新增景點</span>
-        </button>
-      </div>
-
-      <!-- 行程時間軸列表 -->
-      <div id="items-timeline" class="space-y-3">
-        <!-- 由 JS 動態產生 -->
-      </div>
-    </section>
-
-  </main>
-
-  <!-- 頁尾版本資訊 -->
-  <footer class="py-4 text-center text-xs text-slate-400">
-    TripSync &middot; 版本 <span id="app-version-footer">v1.4.0</span>
-  </footer>
-
-  <!-- Modal: 新增 / 編輯 行程與權限管理 -->
-  <div id="trip-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <!-- Modal: 新增 / 編輯 單一景點 -->
+  <div id="item-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-5">
-        <h3 id="trip-modal-title" class="text-lg font-bold text-slate-900">新增旅遊行程</h3>
-        <button onclick="closeModal('trip-modal')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
+        <h3 id="item-modal-title" class="text-lg font-bold text-slate-900">新增行程景點</h3>
+        <button onclick="closeModal('item-modal')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
-      <form onsubmit="saveTrip(event)" class="space-y-4">
-        <input type="hidden" id="trip-id">
-        <div>
-          <label class="block text-sm font-medium text-slate-700 mb-1">行程標題 *</label>
-          <input type="text" id="trip-title" required placeholder="例如：東京五天四夜自由行"
-            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none">
-        </div>
+      <form onsubmit="saveItem(event)" class="space-y-4">
+        <input type="hidden" id="item-id">
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1">出發日期 *</label>
-            <input type="date" id="trip-start" required
-              class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+            <label class="block text-sm font-medium text-slate-700 mb-1">排入位置 *</label>
+            <select id="item-day" onchange="toggleItemModalFields()"
+              class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none bg-white text-sm">
+              <option value="0">備選清單 (尚未排日)</option>
+            </select>
           </div>
-          <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1">結束日期 *</label>
-            <input type="date" id="trip-end" required
-              class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+          <div id="item-time-group">
+            <label class="block text-sm font-medium text-slate-700 mb-1">時間</label>
+            <input type="time" id="item-time" value="10:00"
+              class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none">
+          </div>
+          <div id="item-category-group" class="hidden">
+            <label class="block text-sm font-medium text-slate-700 mb-1">備選分類</label>
+            <select id="item-category"
+              class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none bg-white text-sm">
+              <option value="美食">美食</option>
+              <option value="景點">景點</option>
+              <option value="購物">購物</option>
+              <option value="住宿">住宿</option>
+              <option value="交通">交通</option>
+              <option value="其他">其他</option>
+            </select>
           </div>
         </div>
         <div>
-          <label class="block text-sm font-medium text-slate-700 mb-1">
-            授權參與者 Email (用逗號分隔)
-          </label>
-          <textarea id="trip-members" rows="2" placeholder="alice@example.com, bob@example.com"
+          <label class="block text-sm font-medium text-slate-700 mb-1">景點 / 活動名稱 <span class="text-xs text-slate-400 font-normal">(若已貼 Google Map 連結可留空)</span></label>
+          <input type="text" id="item-title" placeholder="例如：淺草寺雷門"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">地點名稱 / Google Map 連結</label>
+          <input type="text" id="item-location" placeholder="貼上 Google Map 網址，或輸入地點/地址"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1"><i class="fa-solid fa-star text-amber-400 mr-1"></i>評論摘要 <span class="text-xs text-slate-400 font-normal">(選填，記錄評價重點)</span></label>
+          <textarea id="item-review" rows="2" placeholder="例如：4.6★｜牛肉湯鮮甜、建議平日 10 點前到免排隊..."
+            class="w-full px-4 py-2.5 rounded-xl border border-amber-200 bg-amber-50/40 focus:ring-2 focus:ring-amber-400 outline-none text-sm"></textarea>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">備註 / 交通資訊</label>
+          <textarea id="item-notes" rows="2" placeholder="例如：已購票、從上野搭銀座線 5 分鐘..."
             class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm"></textarea>
-          <p class="text-[11px] text-slate-500 mt-1">只有在名單內的 Email 才能檢視與編輯此行程。建立者本人會自動加入。</p>
         </div>
         <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeModal('trip-modal')" class="px-5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">取消</button>
-          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm">儲存行程</button>
+          <button type="button" onclick="closeModal('item-modal')" class="px-5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">取消</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm">儲存</button>
         </div>
       </form>
     </div>
@@ -352,9 +352,9 @@
     // =========================================================================
     // 1. 狀態與預設 Demo 資料
     // =========================================================================
-    const APP_VERSION = 'v1.4.0';
-    // 安全讀寫 localStorage (避免在 iframe / 預覽環境 / 無痕模式拋出錯誤導致所有按鈕失效)
-    const memoryStorage = {};
+    const APP_VERSION = 'v1.5.0';
+    const BACKLOG_CATEGORIES = ['全部', '美食', '景點', '購物', '住宿', '交通', '其他'];
+    let currentBacklogCategory = '全部';
     function safeGetStorage(key) {
       try {
         return localStorage.getItem(key);
@@ -417,7 +417,9 @@
         { id: 'i2', trip_id: 't1', day: 1, time: '14:00', title: '淺草寺雷門', location: 'Senso-ji, Tokyo', notes: '仲見世通吃人形燒、求籤' },
         { id: 'i3', trip_id: 't1', day: 2, time: '09:30', title: '明治神宮散步', location: 'Meiji Jingu, Shibuya, Tokyo', notes: '從原宿站步行進入' },
         { id: 'i4', trip_id: 't1', day: 2, time: '17:00', title: 'SHIBUYA SKY 看夕陽', location: 'Shibuya Sky, Tokyo', notes: '預約券 QR Code 在 Alice 信箱' },
-        { id: 'i5', trip_id: 't2', day: 1, time: '12:00', title: '文章牛肉湯', location: '台南市安平區安平路300號', notes: '記得先抽號碼牌' }
+        { id: 'i5', trip_id: 't2', day: 1, time: '12:00', title: '文章牛肉湯', location: '台南市安平區安平路300號', notes: '記得先抽號碼牌' },
+        { id: 'i6', trip_id: 't1', day: 0, time: '00:00', title: '一蘭拉麵 澀谷店', location: 'https://maps.google.com/?q=Ichiran+Shibuya', notes: '[分類:美食] [評論:4.4★ 深夜排隊名店，建議離峰時段前往] 備用晚餐選擇' },
+        { id: 'i7', trip_id: 't1', day: 0, time: '00:00', title: '唐吉訶德 驚安殿堂', location: 'Mega Don Quijote Shibuya', notes: '[分類:購物] [評論:4.2★ 24小時營業，藥妝零食一站買齊] 記得帶護照退稅' }
       ]
     };
 
@@ -904,46 +906,127 @@ function jsonRes(obj) {
           Day ${d}
         </button>`;
       }
+      const backlogCount = allItemsCache.filter(i => String(i.trip_id) === String(currentTrip.id) && Number(i.day) === 0).length;
+      const isBacklogActive = Number(currentDay) === 0;
+      html += `<button onclick="selectDay(0)"
+        class="px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5 ${isBacklogActive ? 'bg-amber-500 text-white shadow-sm' : 'bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100'}">
+        <i class="fa-solid fa-bookmark text-xs"></i>
+        <span>備選清單</span>
+        ${backlogCount > 0 ? `<span class="text-[11px] px-1.5 py-0.2 rounded-full ${isBacklogActive ? 'bg-white/25 text-white' : 'bg-amber-200/70 text-amber-800'}">${backlogCount}</span>` : ''}
+      </button>`;
       tabs.innerHTML = html;
     }
 
     function selectDay(day) {
-      currentDay = day;
+      currentDay = Number(day);
       renderDayTabs();
       renderTimeline();
     }
 
-    function renderTimeline() {
-      const items = allItemsCache
-        .filter(i => String(i.trip_id) === String(currentTrip.id) && Number(i.day) === Number(currentDay))
-        .sort((a, b) => String(a.time).localeCompare(String(b.time)));
+    function selectBacklogCategory(cat) {
+      currentBacklogCategory = cat;
+      renderTimeline();
+    }
 
+    // 解析備註中的 [分類:xxx] 與 [評論:xxx] 標籤（相容既有試算表欄位，無須更動後端）
+    function parseItemMeta(notes) {
+      let text = String(notes || '');
+      let category = '其他';
+      let review = '';
+      const catMatch = text.match(/\[分類:([^\]]+)\]/);
+      if (catMatch) {
+        category = catMatch[1].trim();
+        text = text.replace(catMatch[0], '');
+      }
+      const revMatch = text.match(/\[評論:([\s\S]*?)\]/);
+      if (revMatch) {
+        review = revMatch[1].trim();
+        text = text.replace(revMatch[0], '');
+      }
+      return { category, review, cleanNotes: text.trim() };
+    }
+
+    function buildItemNotes(day, category, review, cleanNotes) {
+      const parts = [];
+      if (Number(day) === 0 && category) parts.push(`[分類:${category}]`);
+      if (review) parts.push(`[評論:${review.replace(/\]/g, '）')}]`);
+      if (cleanNotes) parts.push(cleanNotes);
+      return parts.join(' ');
+    }
+
+    // 嘗試從 Google Map 連結擷取地名作為預設標題
+    function deriveTitleFromLocation(loc) {
+      if (!loc) return '未命名景點';
+      if (!loc.startsWith('http')) return loc;
+      try {
+        const u = new URL(loc);
+        const q = u.searchParams.get('q') || u.searchParams.get('query');
+        if (q) return decodeURIComponent(q.replace(/\+/g, ' '));
+        const placeMatch = u.pathname.match(/\/place\/([^\/]+)/);
+        if (placeMatch) return decodeURIComponent(placeMatch[1].replace(/\+/g, ' '));
+      } catch (e) {}
+      return 'Google 地圖景點';
+    }
+
+    function renderTimeline() {
       const container = document.getElementById('items-timeline');
+      const isBacklog = Number(currentDay) === 0;
+      let items = allItemsCache
+        .filter(i => String(i.trip_id) === String(currentTrip.id) && Number(i.day) === Number(currentDay));
+
+      let categoryBarHtml = '';
+      if (isBacklog) {
+        categoryBarHtml = `
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+            ${BACKLOG_CATEGORIES.map(cat => {
+              const active = currentBacklogCategory === cat;
+              return `<button onclick="selectBacklogCategory('${cat}')"
+                class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${active ? 'bg-slate-800 text-white' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'}">
+                ${cat}
+              </button>`;
+            }).join('')}
+          </div>`;
+        if (currentBacklogCategory !== '全部') {
+          items = items.filter(i => parseItemMeta(i.notes).category === currentBacklogCategory);
+        }
+      } else {
+        items.sort((a, b) => String(a.time).localeCompare(String(b.time)));
+      }
+
       if (items.length === 0) {
-        container.innerHTML = `
+        container.innerHTML = categoryBarHtml + `
           <div class="bg-white rounded-3xl border border-dashed border-slate-300 p-8 text-center">
-            <p class="text-sm text-slate-500">Day ${currentDay} 尚未安排景點，點擊右上角「新增景點」開始規劃！</p>
+            <p class="text-sm text-slate-500">
+              ${isBacklog
+                ? (currentBacklogCategory === '全部' ? '備選清單目前是空的，點擊右上方「新增景點」存入想去的地點或 Google Map 連結！' : `「${currentBacklogCategory}」分類下暫無備選項目。`)
+                : `Day ${currentDay} 尚未安排景點，點擊右上角「新增景點」開始規劃！`}
+            </p>
           </div>`;
         return;
       }
 
-      container.innerHTML = items.map(item => {
+      const cardsHtml = items.map(item => {
         const loc = (item.location || '').trim();
         const displayTime = formatTime(item.time);
+        const { category, review, cleanNotes } = parseItemMeta(item.notes);
         const mapUrl = loc
           ? (loc.startsWith('http') ? loc : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(loc)}`)
           : '';
 
         return `
           <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex gap-4">
-            <div class="flex flex-col items-center shrink-0 w-14">
-              <span class="text-sm font-bold text-blue-600 bg-blue-50 px-2 py-1 rounded-lg">${escapeHtml(displayTime)}</span>
-              <div class="w-0.5 flex-1 bg-slate-100 mt-2"></div>
+            <div class="flex flex-col items-center shrink-0 ${isBacklog ? 'w-16' : 'w-14'}">
+              ${isBacklog
+                ? `<span class="text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg">${escapeHtml(category)}</span>`
+                : `<span class="text-sm font-bold text-blue-600 bg-blue-50 px-2 py-1 rounded-lg">${escapeHtml(displayTime)}</span>
+                   <div class="w-0.5 flex-1 bg-slate-100 mt-2"></div>`
+              }
             </div>
             <div class="flex-1 min-w-0">
               <div class="flex items-start justify-between gap-2">
-                <h4 class="font-bold text-slate-900 text-base">${escapeHtml(item.title)}</h4>
+                <h4 class="font-bold text-slate-900 text-base break-words">${escapeHtml(item.title)}</h4>
                 <div class="flex items-center gap-1 shrink-0">
+                  ${isBacklog ? `<button onclick='promoteItemToDay(${JSON.stringify(item).replace(/'/g, "&apos;")})' class="px-2 py-1 text-[11px] font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg transition mr-1" title="加入行程">加入行程</button>` : ''}
                   <button onclick='openItemModal(${JSON.stringify(item).replace(/'/g, "&apos;")})' class="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition" title="編輯">
                     <i class="fa-solid fa-pen text-xs"></i>
                   </button>
@@ -952,7 +1035,12 @@ function jsonRes(obj) {
                   </button>
                 </div>
               </div>
-              ${item.notes ? `<p class="text-sm text-slate-600 mt-1.5 whitespace-pre-line">${escapeHtml(item.notes)}</p>` : ''}
+              ${review ? `
+              <div class="mt-2 bg-amber-50/70 border border-amber-100 rounded-xl px-3 py-2 text-xs text-amber-900 flex items-start gap-1.5">
+                <i class="fa-solid fa-star text-amber-400 mt-0.5 shrink-0"></i>
+                <span class="whitespace-pre-line">${escapeHtml(review)}</span>
+              </div>` : ''}
+              ${cleanNotes ? `<p class="text-sm text-slate-600 mt-1.5 whitespace-pre-line">${escapeHtml(cleanNotes)}</p>` : ''}
               ${loc ? `
               <div class="mt-3 flex items-center gap-2 flex-wrap">
                 <a href="${mapUrl}" target="_blank" rel="noopener"
@@ -965,103 +1053,76 @@ function jsonRes(obj) {
             </div>
           </div>`;
       }).join('');
+
+      container.innerHTML = categoryBarHtml + cardsHtml;
     }
 
-    // =========================================================================
-    // 7. Modal 新增 / 修改 / 刪除 (樂觀更新，操作立即回應)
-    // =========================================================================
-    function openTripModal(trip = null) {
-      document.getElementById('trip-modal-title').textContent = trip ? '行程設定與權限管理' : '新增旅遊行程';
-      document.getElementById('trip-id').value = trip ? trip.id : '';
-      document.getElementById('trip-title').value = trip ? trip.title : '';
-      document.getElementById('trip-start').value = trip ? formatDate(trip.start_date) : new Date().toISOString().split('T')[0];
-      document.getElementById('trip-end').value = trip ? formatDate(trip.end_date) : new Date(Date.now() + 86400000 * 3).toISOString().split('T')[0];
-      document.getElementById('trip-members').value = trip ? trip.members.join(', ') : currentUser.email;
-      document.getElementById('trip-modal').classList.remove('hidden');
+    function promoteItemToDay(item) {
+      openItemModal(item, 1);
     }
 
-    async function saveTrip(e) {
-      e.preventDefault();
-      const id = document.getElementById('trip-id').value || 't' + Date.now();
-      const rawMembers = document.getElementById('trip-members').value
-        .split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
-      if (!rawMembers.includes(currentUser.email.toLowerCase())) rawMembers.push(currentUser.email.toLowerCase());
-
-      const trip = {
-        id,
-        title: document.getElementById('trip-title').value.trim(),
-        start_date: formatDate(document.getElementById('trip-start').value),
-        end_date: formatDate(document.getElementById('trip-end').value),
-        members: [...new Set(rawMembers)]
-      };
-
-      // 樂觀更新本地畫面
-      const existingIdx = tripsData.findIndex(t => String(t.id) === String(id));
-      if (existingIdx >= 0) {
-        tripsData[existingIdx] = { ...tripsData[existingIdx], ...trip };
-      } else {
-        tripsData.push({ ...trip, owner: currentUser.email });
-      }
-      saveTripsCache();
-      renderTrips();
-      if (currentTrip && String(currentTrip.id) === String(id)) {
-        openTripDetail(tripsData.find(t => String(t.id) === String(id)));
-      }
-      closeModal('trip-modal');
-      showToast('已更新！背景同步試算表中...', 'success');
-
-      try {
-        const res = await callApi({ action: 'saveTrip', trip });
-        if (!res.ok) {
-          showToast(res.error || '雲端儲存失敗，正在還原', 'error');
-          await loadTrips(true);
-        }
-      } catch (err) {
-        showToast('連線異常，雲端同步失敗', 'error');
-      }
+    function toggleItemModalFields() {
+      const isBacklog = Number(document.getElementById('item-day').value) === 0;
+      document.getElementById('item-time-group').classList.toggle('hidden', isBacklog);
+      document.getElementById('item-category-group').classList.toggle('hidden', !isBacklog);
     }
 
-    async function deleteCurrentTrip() {
-      if (!currentTrip) return;
-      const targetId = currentTrip.id;
-
-      // 樂觀更新
-      tripsData = tripsData.filter(t => String(t.id) !== String(targetId));
-      allItemsCache = allItemsCache.filter(i => String(i.trip_id) !== String(targetId));
-      saveTripsCache();
-      currentTrip = null;
-      renderTrips();
-      goHome();
-      showToast('行程已刪除，背景同步中...', 'success');
-
-      const res = await callApi({ action: 'deleteTrip', trip_id: targetId });
-      if (!res.ok) {
-        showToast(res.error || '刪除失敗', 'error');
-        await loadTrips(true);
+    function openItemModal(item = null, forceDay = null) {
+      const daySelect = document.getElementById('item-day');
+      const start = new Date(formatDate(currentTrip.start_date));
+      const end = new Date(formatDate(currentTrip.end_date));
+      const totalDays = Math.max(1, Math.min(30, Math.round((end - start) / 86400000) + 1));
+      let opts = '<option value="0">備選清單 (尚未排日)</option>';
+      for (let d = 1; d <= totalDays; d++) {
+        opts += `<option value="${d}">Day ${d}</option>`;
       }
-    }
+      daySelect.innerHTML = opts;
 
-    function openItemModal(item = null) {
-      document.getElementById('item-modal-title').textContent = item ? '編輯景點' : '新增景點';
+      const targetDay = forceDay !== null ? forceDay : (item ? Number(item.day) : Number(currentDay));
+      const { category, review, cleanNotes } = item ? parseItemMeta(item.notes) : { category: '美食', review: '', cleanNotes: '' };
+
+      document.getElementById('item-modal-title').textContent = forceDay !== null
+        ? '將備選加入行程'
+        : (item ? '編輯景點 / 備選' : (Number(currentDay) === 0 ? '新增備選景點' : '新增行程景點'));
       document.getElementById('item-id').value = item ? item.id : '';
-      document.getElementById('item-day').value = item ? item.day : currentDay;
-      document.getElementById('item-time').value = item ? formatTime(item.time) : '10:00';
+      daySelect.value = String(targetDay);
+      document.getElementById('item-time').value = item && formatTime(item.time) ? formatTime(item.time) : '10:00';
+      document.getElementById('item-category').value = category || '美食';
       document.getElementById('item-title').value = item ? item.title : '';
       document.getElementById('item-location').value = item ? (item.location || '') : '';
-      document.getElementById('item-notes').value = item ? (item.notes || '') : '';
+      document.getElementById('item-review').value = review;
+      document.getElementById('item-notes').value = cleanNotes;
+      toggleItemModalFields();
       document.getElementById('item-modal').classList.remove('hidden');
     }
 
     async function saveItem(e) {
       e.preventDefault();
+      const day = Number(document.getElementById('item-day').value);
+      const location = document.getElementById('item-location').value.trim();
+      let title = document.getElementById('item-title').value.trim();
+
+      if (!title && !location) {
+        showToast('請至少填寫「景點名稱」或貼上「Google Map 連結」', 'error');
+        return;
+      }
+      if (!title) {
+        title = deriveTitleFromLocation(location);
+      }
+
+      const category = document.getElementById('item-category').value;
+      const review = document.getElementById('item-review').value.trim();
+      const cleanNotes = document.getElementById('item-notes').value.trim();
+      const combinedNotes = buildItemNotes(day, category, review, cleanNotes);
+
       const item = {
         id: document.getElementById('item-id').value || 'i' + Date.now(),
         trip_id: currentTrip.id,
-        day: Number(document.getElementById('item-day').value),
-        time: formatTime(document.getElementById('item-time').value),
-        title: document.getElementById('item-title').value.trim(),
-        location: document.getElementById('item-location').value.trim(),
-        notes: document.getElementById('item-notes').value.trim()
+        day,
+        time: day === 0 ? '00:00' : formatTime(document.getElementById('item-time').value || '10:00'),
+        title,
+        location,
+        notes: combinedNotes
       };
 
       // 樂觀更新
@@ -1073,7 +1134,7 @@ function jsonRes(obj) {
       closeModal('item-modal');
       renderDayTabs();
       renderTimeline();
-      showToast('已儲存景點！背景同步中...', 'success');
+      showToast(day === 0 ? '已加入備選清單！背景同步中...' : '已儲存景點！背景同步中...', 'success');
 
       try {
         const res = await callApi({ action: 'saveItem', item });
