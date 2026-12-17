@@ -636,6 +636,150 @@ function jsonRes(obj) {
     }
 
     // =========================================================================
+    // 3. API 呼叫層 (自動切換 Demo 模式 或 Google Sheets API)
+    // =========================================================================
+    async function callApi(payload) {
+      const body = {
+        ...payload,
+        email: payload.email || (currentUser ? currentUser.email : ''),
+        pin: payload.pin || (currentUser ? currentUser.pin : '')
+      };
+
+      if (API_URL) {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(body)
+        });
+        return await res.json();
+      }
+
+      // Demo 模擬後端權限驗證邏輯
+      const reqEmail = String(body.email || '').trim().toLowerCase();
+      const reqPin = String(body.pin || '').trim();
+      const user = DEMO_DB.users.find(u => u.email.toLowerCase() === reqEmail && u.pin === reqPin);
+      if (!user) return { ok: false, error: '帳號或密碼錯誤' };
+
+      if (body.action === 'login') {
+        return { ok: true, user: { email: user.email, name: user.name } };
+      }
+
+      const myTrips = DEMO_DB.trips.filter(t => t.owner === user.email || t.members.includes(user.email));
+      if (body.action === 'getTrips') {
+        const myTripIds = new Set(myTrips.map(t => String(t.id)));
+        const myItems = DEMO_DB.items.filter(i => myTripIds.has(String(i.trip_id)));
+        return { ok: true, trips: myTrips, items: myItems };
+      }
+
+      if (body.action === 'saveTrip') {
+        const t = body.trip;
+        const idx = DEMO_DB.trips.findIndex(x => String(x.id) === String(t.id));
+        if (idx >= 0) {
+          if (!myTrips.some(x => String(x.id) === String(t.id))) return { ok: false, error: '無權限修改此行程' };
+          DEMO_DB.trips[idx] = { ...DEMO_DB.trips[idx], ...t };
+        } else {
+          DEMO_DB.trips.push({ ...t, owner: user.email });
+        }
+        return { ok: true };
+      }
+
+      if (body.action === 'deleteTrip') {
+        const target = myTrips.find(x => String(x.id) === String(body.trip_id));
+        if (!target || target.owner !== user.email) return { ok: false, error: '僅建立者可刪除行程' };
+        DEMO_DB.trips = DEMO_DB.trips.filter(x => String(x.id) !== String(body.trip_id));
+        DEMO_DB.items = DEMO_DB.items.filter(x => String(x.trip_id) !== String(body.trip_id));
+        return { ok: true };
+      }
+
+      if (body.action === 'saveItem') {
+        const it = body.item;
+        if (!myTrips.some(x => String(x.id) === String(it.trip_id))) return { ok: false, error: '無權限編輯此行程' };
+        const idx = DEMO_DB.items.findIndex(x => String(x.id) === String(it.id));
+        if (idx >= 0) DEMO_DB.items[idx] = it;
+        else DEMO_DB.items.push(it);
+        return { ok: true };
+      }
+
+      if (body.action === 'deleteItem') {
+        const target = DEMO_DB.items.find(x => String(x.id) === String(body.item_id));
+        if (!target || !myTrips.some(x => String(x.id) === String(target.trip_id))) return { ok: false, error: '無權限刪除此景點' };
+        DEMO_DB.items = DEMO_DB.items.filter(x => String(x.id) !== String(body.item_id));
+        return { ok: true };
+      }
+
+      return { ok: false, error: '未知操作' };
+    }
+
+    // =========================================================================
+    // 4. 登入與視圖切換
+    // =========================================================================
+    function showLoginView() {
+      document.getElementById('login-view').classList.remove('hidden');
+      document.getElementById('trips-view').classList.add('hidden');
+      document.getElementById('detail-view').classList.add('hidden');
+      document.getElementById('user-menu').classList.add('hidden');
+    }
+
+    function showAppView() {
+      document.getElementById('login-view').classList.add('hidden');
+      document.getElementById('trips-view').classList.remove('hidden');
+      document.getElementById('detail-view').classList.add('hidden');
+      document.getElementById('user-menu').classList.remove('hidden');
+      document.getElementById('user-avatar').textContent = (currentUser.name || currentUser.email).slice(0, 1).toUpperCase();
+      document.getElementById('welcome-text').textContent = `目前帳號：${currentUser.email}`;
+    }
+
+    function goHome() {
+      if (!currentUser) return showLoginView();
+      currentTrip = null;
+      document.getElementById('detail-view').classList.add('hidden');
+      document.getElementById('trips-view').classList.remove('hidden');
+    }
+
+    function fillDemo(email, pin) {
+      document.getElementById('login-email').value = email;
+      document.getElementById('login-pin').value = pin;
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim().toLowerCase();
+      const pin = document.getElementById('login-pin').value.trim();
+      const btn = document.getElementById('login-btn');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 驗證權限中...';
+
+      try {
+        const res = await callApi({ action: 'login', email, pin });
+        if (!res.ok) {
+          showToast(res.error || '登入失敗', 'error');
+        } else {
+          currentUser = { email: res.user.email, name: res.user.name, pin };
+          safeSetStorage('tripsync_user', JSON.stringify(currentUser));
+          tripsData = [];
+          allItemsCache = [];
+          showAppView();
+          await loadTrips();
+          showToast(`歡迎回來，${currentUser.name || currentUser.email}！`, 'success');
+        }
+      } catch (err) {
+        showToast('連線失敗，請檢查 API 網址或網路狀態', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<span>進入行程表</span> <i class="fa-solid fa-arrow-right"></i>';
+      }
+    }
+
+    function logout() {
+      safeRemoveStorage('tripsync_user');
+      currentUser = null;
+      currentTrip = null;
+      tripsData = [];
+      allItemsCache = [];
+      showLoginView();
+    }
+
+    // =========================================================================
     // 5. 行程總覽邏輯 (快取秒開 + 背景同步)
     // =========================================================================
     let allItemsCache = [];
@@ -952,63 +1096,6 @@ function jsonRes(obj) {
       if (!res.ok) {
         showToast(res.error || '刪除失敗', 'error');
         await loadTrips(true);
-      }
-    }
-
-    async function deleteCurrentTrip() {
-      if (!currentTrip) return;
-      const res = await callApi({ action: 'deleteTrip', trip_id: currentTrip.id });
-      if (res.ok) {
-        showToast('行程已刪除', 'success');
-        currentTrip = null;
-        await loadTrips();
-        goHome();
-      } else {
-        showToast(res.error || '刪除失敗', 'error');
-      }
-    }
-
-    function openItemModal(item = null) {
-      document.getElementById('item-modal-title').textContent = item ? '編輯景點' : '新增景點';
-      document.getElementById('item-id').value = item ? item.id : '';
-      document.getElementById('item-day').value = item ? item.day : currentDay;
-      document.getElementById('item-time').value = item ? item.time : '10:00';
-      document.getElementById('item-title').value = item ? item.title : '';
-      document.getElementById('item-location').value = item ? (item.location || '') : '';
-      document.getElementById('item-notes').value = item ? (item.notes || '') : '';
-      document.getElementById('item-modal').classList.remove('hidden');
-    }
-
-    async function saveItem(e) {
-      e.preventDefault();
-      const item = {
-        id: document.getElementById('item-id').value || 'i' + Date.now(),
-        trip_id: currentTrip.id,
-        day: Number(document.getElementById('item-day').value),
-        time: document.getElementById('item-time').value,
-        title: document.getElementById('item-title').value.trim(),
-        location: document.getElementById('item-location').value.trim(),
-        notes: document.getElementById('item-notes').value.trim()
-      };
-
-      const res = await callApi({ action: 'saveItem', item });
-      if (res.ok) {
-        currentDay = item.day;
-        closeModal('item-modal');
-        showToast('景點已儲存！', 'success');
-        await loadTrips();
-      } else {
-        showToast(res.error || '儲存失敗', 'error');
-      }
-    }
-
-    async function deleteItem(itemId) {
-      const res = await callApi({ action: 'deleteItem', item_id: itemId });
-      if (res.ok) {
-        showToast('景點已刪除', 'success');
-        await loadTrips();
-      } else {
-        showToast(res.error || '刪除失敗', 'error');
       }
     }
 
