@@ -3,6 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#2563eb">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="TripSync">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%232563eb'/%3E%3Cpath d='M50 22c-12 0-22 9.5-22 21.5C28 60 50 78 50 78s22-18 22-34.5C72 31.5 62 22 50 22zm0 29a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15z' fill='%23fff'/%3E%3C/svg%3E">
   <title>TripSync — 多人協作旅遊行程管理</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -46,13 +51,19 @@
         <div>
           <div class="flex items-center gap-1.5">
             <h1 class="font-bold text-slate-900 text-base leading-tight">TripSync</h1>
-            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v1.6.0</span>
+            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v2.0.0</span>
           </div>
           <p id="mode-badge" class="text-[11px] font-medium text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded inline-block">Demo 預覽模式</p>
         </div>
       </div>
 
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-1 sm:gap-2">
+        <button onclick="openCurrencyModal()" class="p-2.5 text-slate-600 hover:bg-slate-100 rounded-xl transition" title="匯率換算小工具">
+          <i class="fa-solid fa-calculator text-base"></i>
+        </button>
+        <button onclick="manualSync()" id="sync-btn" class="hidden p-2.5 text-slate-600 hover:bg-blue-50 hover:text-blue-600 rounded-xl transition" title="立即與雲端同步">
+          <i class="fa-solid fa-arrows-rotate text-base"></i>
+        </button>
         <button onclick="openSetupModal()" class="p-2.5 text-slate-600 hover:bg-slate-100 rounded-xl transition" title="資料庫連線與部署教學">
           <i class="fa-solid fa-gear text-lg"></i>
         </button>
@@ -176,10 +187,10 @@
         <div id="day-tabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
           <!-- 由 JS 動態產生 -->
         </div>
-        <button onclick="openItemModal()"
+        <button onclick="handlePrimaryAdd()" id="primary-add-btn"
           class="bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl shadow-sm transition flex items-center gap-1.5 shrink-0">
           <i class="fa-solid fa-plus"></i>
-          <span>新增景點</span>
+          <span id="primary-add-label">新增景點</span>
         </button>
       </div>
 
@@ -233,75 +244,117 @@
     </div>
   </div>
 
-  <!-- Modal: 新增 / 編輯 單一景點 / 備選清單 -->
-  <div id="item-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
-      <div class="flex items-center justify-between mb-5">
-        <h3 id="item-modal-title" class="text-lg font-bold text-slate-900">新增行程景點</h3>
-        <button onclick="closeModal('item-modal')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
+  <!-- Modal: 匯率換算小工具 -->
+  <div id="currency-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-sm rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-slate-900"><i class="fa-solid fa-calculator text-blue-600 mr-2"></i>匯率即時換算</h3>
+        <button onclick="closeModal('currency-modal')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
-      <form onsubmit="saveItem(event)" class="space-y-4">
-        <input type="hidden" id="item-id">
-        <div class="grid grid-cols-2 gap-3">
+      <div class="space-y-4">
+        <div class="grid grid-cols-3 gap-2">
           <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1">排入位置 *</label>
-            <select id="item-day" onchange="toggleItemModalFields()"
-              class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none bg-white text-sm">
-              <option value="0">備選清單 (尚未排日)</option>
-              <option value="-1">重要資訊 (機票/天氣等)</option>
+            <label class="block text-xs font-medium text-slate-500 mb-1">幣別</label>
+            <select id="cur-code" onchange="onCurrencyChange()" class="w-full px-2.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold outline-none">
+              <option value="JPY">JPY 日圓</option>
+              <option value="KRW">KRW 韓元</option>
+              <option value="THB">THB 泰銖</option>
+              <option value="USD">USD 美金</option>
+              <option value="EUR">EUR 歐元</option>
             </select>
           </div>
-          <div id="item-time-group">
-            <label class="block text-sm font-medium text-slate-700 mb-1">時間</label>
-            <input type="time" id="item-time" value="10:00"
-              class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none">
-          </div>
-          <div id="item-category-group" class="hidden">
-            <label class="block text-sm font-medium text-slate-700 mb-1">備選分類</label>
-            <select id="item-category"
-              class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none bg-white text-sm">
-              <option value="美食">美食</option>
-              <option value="景點">景點</option>
-              <option value="購物">購物</option>
-              <option value="住宿">住宿</option>
-              <option value="交通">交通</option>
-              <option value="其他">其他</option>
-            </select>
-          </div>
-          <div id="item-info-category-group" class="hidden">
-            <label class="block text-sm font-medium text-slate-700 mb-1">資訊分類</label>
-            <select id="item-info-category"
-              class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none bg-white text-sm">
-              <option value="機票">機票</option>
-              <option value="天氣">天氣</option>
-              <option value="住宿">住宿</option>
-              <option value="交通">交通</option>
-              <option value="保險">保險</option>
-              <option value="緊急聯絡">緊急聯絡</option>
-              <option value="其他">其他</option>
-            </select>
+          <div class="col-span-2">
+            <label class="block text-xs font-medium text-slate-500 mb-1">外幣金額</label>
+            <input type="number" id="cur-amount" value="1000" oninput="calcCurrency()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-base font-bold">
           </div>
         </div>
         <div>
-          <label class="block text-sm font-medium text-slate-700 mb-1">標題 / 名稱 <span class="text-xs text-slate-400 font-normal">(若已貼連結可留空)</span></label>
-          <input type="text" id="item-title" placeholder="例如：淺草寺雷門 或 去程機票 CI100"
-            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none">
+          <label class="block text-xs font-medium text-slate-500 mb-1">匯率 (1 外幣 ≈ 台幣 TWD，可自行修改)</label>
+          <input type="number" step="0.0001" id="cur-rate" value="0.215" oninput="calcCurrency()" class="w-full px-3 py-2 rounded-xl border border-slate-300 outline-none text-sm">
+        </div>
+        <div class="bg-blue-50 border border-blue-100 rounded-2xl p-4 text-center">
+          <p class="text-xs text-blue-600 font-medium">約合台幣 (TWD)</p>
+          <p id="cur-result" class="text-3xl font-bold text-blue-700 mt-1">NT$ 215</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: 新增 / 編輯 記帳分帳 -->
+  <div id="expense-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-5">
+        <h3 id="expense-modal-title" class="text-lg font-bold text-slate-900">新增花費 / 分帳</h3>
+        <button onclick="closeModal('expense-modal')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <form onsubmit="saveExpense(event)" class="space-y-4">
+        <input type="hidden" id="exp-id">
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">消費項目 *</label>
+          <input type="text" id="exp-title" required placeholder="例如：一蘭拉麵晚餐、Skyliner 車票"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none">
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">幣別</label>
+            <select id="exp-currency" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm outline-none">
+              <option value="TWD">TWD</option>
+              <option value="JPY">JPY</option>
+              <option value="KRW">KRW</option>
+              <option value="THB">THB</option>
+              <option value="USD">USD</option>
+              <option value="EUR">EUR</option>
+            </select>
+          </div>
+          <div class="col-span-2">
+            <label class="block text-sm font-medium text-slate-700 mb-1">金額 *</label>
+            <input type="number" step="0.01" id="exp-amount" required placeholder="0"
+              class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none">
+          </div>
         </div>
         <div>
-          <label class="block text-sm font-medium text-slate-700 mb-1">地點名稱 / 相關連結</label>
-          <input type="text" id="item-location" placeholder="貼上 Google Map 或天氣/航班網址，或輸入地點"
-            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none">
+          <label class="block text-sm font-medium text-slate-700 mb-1">誰先墊錢 *</label>
+          <select id="exp-payer" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm outline-none"></select>
         </div>
         <div>
-          <label class="block text-sm font-medium text-slate-700 mb-1">備註 / 詳細內容</label>
-          <textarea id="item-notes" rows="3" placeholder="例如：訂位代號 ABC123、航廈資訊、天氣提醒..."
-            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm"></textarea>
+          <label class="block text-sm font-medium text-slate-700 mb-1.5">分攤成員 (勾選)</label>
+          <div id="exp-participants" class="flex flex-wrap gap-2"></div>
         </div>
         <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeModal('item-modal')" class="px-5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">取消</button>
-          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm">儲存</button>
+          <button type="button" onclick="closeModal('expense-modal')" class="px-5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">取消</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm">儲存分帳</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: 新增行前打包 / 待辦 CheckList -->
+  <div id="check-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-slate-900">新增行前待辦 / 打包項目</h3>
+        <button onclick="closeModal('check-modal')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <form onsubmit="saveChecklistItem(event)" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">項目名稱 *</label>
+          <input type="text" id="chk-title" required placeholder="例如：護照、網卡/eSIM、轉接頭"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">備註 (選填)</label>
+          <input type="text" id="chk-notes" placeholder="例如：確認效期大於 6 個月"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none text-sm">
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('check-modal')" class="px-5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">取消</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-teal-600 hover:bg-teal-700 text-white shadow-sm">加入清單</button>
         </div>
       </form>
     </div>
@@ -373,9 +426,10 @@
     // =========================================================================
     // 1. 狀態與預設 Demo 資料
     // =========================================================================
-    const APP_VERSION = 'v1.6.0';
+    const APP_VERSION = 'v2.0.0';
     const BACKLOG_CATEGORIES = ['全部', '美食', '景點', '購物', '住宿', '交通', '其他'];
     const INFO_CATEGORIES = ['全部', '機票', '天氣', '住宿', '交通', '保險', '緊急聯絡', '其他'];
+    const DEFAULT_RATES = { JPY: 0.215, KRW: 0.023, THB: 0.94, USD: 32.2, EUR: 34.8 };
     let currentBacklogCategory = '全部';
     let currentInfoCategory = '全部';
     const memoryStorage = {};
@@ -446,7 +500,10 @@
         { id: 'i6', trip_id: 't1', day: 0, time: '00:00', title: '一蘭拉麵 澀谷店', location: 'https://maps.google.com/?q=Ichiran+Shibuya', notes: '[分類:美食] 備用晚餐選擇' },
         { id: 'i7', trip_id: 't1', day: 0, time: '00:00', title: '唐吉訶德 驚安殿堂', location: 'Mega Don Quijote Shibuya', notes: '[分類:購物] 記得帶護照退稅' },
         { id: 'i8', trip_id: 't1', day: -1, time: '00:00', title: '去程機票 CI100 (TPE → NRT)', location: '', notes: '[分類:機票] 08:55 桃園二航廈起飛，13:15 抵達成田，訂位代號：XYZ789' },
-        { id: 'i9', trip_id: 't1', day: -1, time: '00:00', title: '東京 10 月天氣提醒', location: 'https://tenki.jp/', notes: '[分類:天氣] 氣溫約 14°C ~ 22°C，早晚偏涼建議攜帶薄外套' }
+        { id: 'i9', trip_id: 't1', day: -1, time: '00:00', title: '東京 10 月天氣提醒', location: 'https://tenki.jp/', notes: '[分類:天氣] 氣溫約 14°C ~ 22°C，早晚偏涼建議攜帶薄外套' },
+        { id: 'i10', trip_id: 't1', day: -2, time: '00:00', title: 'Skyliner 車票', location: '', notes: JSON.stringify({ amount: 5000, currency: 'JPY', payer: 'alice@example.com', participants: ['alice@example.com', 'bob@example.com'] }) },
+        { id: 'i11', trip_id: 't1', day: -3, time: '00:00', title: '護照與 Visit Japan Web', location: '', notes: JSON.stringify({ done: false, note: '確認效期超過 6 個月' }) },
+        { id: 'i12', trip_id: 't1', day: -3, time: '00:00', title: '日本 eSIM / 網卡', location: '', notes: JSON.stringify({ done: true, note: '已購買 5 天吃到飽' }) }
       ]
     };
 
@@ -749,6 +806,8 @@ function jsonRes(obj) {
       document.getElementById('trips-view').classList.add('hidden');
       document.getElementById('detail-view').classList.add('hidden');
       document.getElementById('user-menu').classList.add('hidden');
+      const syncBtn = document.getElementById('sync-btn');
+      if (syncBtn) syncBtn.classList.add('hidden');
     }
 
     function showAppView() {
@@ -756,6 +815,8 @@ function jsonRes(obj) {
       document.getElementById('trips-view').classList.remove('hidden');
       document.getElementById('detail-view').classList.add('hidden');
       document.getElementById('user-menu').classList.remove('hidden');
+      const syncBtn = document.getElementById('sync-btn');
+      if (syncBtn) syncBtn.classList.remove('hidden');
       document.getElementById('user-avatar').textContent = (currentUser.name || currentUser.email).slice(0, 1).toUpperCase();
       document.getElementById('welcome-text').textContent = `目前帳號：${currentUser.email}`;
     }
@@ -1021,7 +1082,39 @@ function jsonRes(obj) {
         <span>重要資訊</span>
         ${infoCount > 0 ? `<span class="text-[11px] px-1.5 py-0.2 rounded-full ${isInfoActive ? 'bg-white/25 text-white' : 'bg-indigo-200/70 text-indigo-800'}">${infoCount}</span>` : ''}
       </button>`;
+      const expCount = allItemsCache.filter(i => String(i.trip_id) === String(currentTrip.id) && Number(i.day) === -2).length;
+      const isExpActive = Number(currentDay) === -2;
+      html += `<button onclick="selectDay(-2)"
+        class="px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5 ${isExpActive ? 'bg-emerald-600 text-white shadow-sm' : 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'}">
+        <i class="fa-solid fa-wallet text-xs"></i>
+        <span>分帳記帳</span>
+        ${expCount > 0 ? `<span class="text-[11px] px-1.5 py-0.2 rounded-full ${isExpActive ? 'bg-white/25 text-white' : 'bg-emerald-200/70 text-emerald-800'}">${expCount}</span>` : ''}
+      </button>`;
+      const chkItems = allItemsCache.filter(i => String(i.trip_id) === String(currentTrip.id) && Number(i.day) === -3);
+      const isChkActive = Number(currentDay) === -3;
+      html += `<button onclick="selectDay(-3)"
+        class="px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5 ${isChkActive ? 'bg-teal-600 text-white shadow-sm' : 'bg-teal-50 text-teal-700 border border-teal-200 hover:bg-teal-100'}">
+        <i class="fa-solid fa-list-check text-xs"></i>
+        <span>行前清單</span>
+        ${chkItems.length > 0 ? `<span class="text-[11px] px-1.5 py-0.2 rounded-full ${isChkActive ? 'bg-white/25 text-white' : 'bg-teal-200/70 text-teal-800'}">${chkItems.length}</span>` : ''}
+      </button>`;
       tabs.innerHTML = html;
+
+      // 依目前分頁切換右上角主按鈕文字
+      const addLabel = document.getElementById('primary-add-label');
+      if (addLabel) {
+        addLabel.textContent = currentDay === -2 ? '新增記帳'
+          : currentDay === -3 ? '新增待辦'
+          : currentDay === -1 ? '新增資訊'
+          : currentDay === 0 ? '新增備選'
+          : '新增景點';
+      }
+    }
+
+    function handlePrimaryAdd() {
+      if (currentDay === -2) openExpenseModal();
+      else if (currentDay === -3) openChecklistModal();
+      else openItemModal();
     }
 
     function selectDay(day) {
@@ -1077,63 +1170,33 @@ function jsonRes(obj) {
       const container = document.getElementById('items-timeline');
       const isBacklog = Number(currentDay) === 0;
       const isInfo = Number(currentDay) === -1;
-      let items = allItemsCache
-        .filter(i => String(i.trip_id) === String(currentTrip.id) && Number(i.day) === Number(currentDay));
+      const isExpense = Number(currentDay) === -2;
+      const isChecklist = Number(currentDay) === -3;
 
-      let categoryBarHtml = '';
-      if (isBacklog) {
-        categoryBarHtml = `
-          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
-            ${BACKLOG_CATEGORIES.map(cat => {
-              const active = currentBacklogCategory === cat;
-              return `<button onclick="selectBacklogCategory('${cat}')"
-                class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${active ? 'bg-slate-800 text-white' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'}">
-                ${cat}
-              </button>`;
-            }).join('')}
-          </div>`;
-        if (currentBacklogCategory !== '全部') {
-          items = items.filter(i => parseItemMeta(i.notes).category === currentBacklogCategory);
-        }
-      } else if (isInfo) {
-        categoryBarHtml = `
-          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
-            ${INFO_CATEGORIES.map(cat => {
-              const active = currentInfoCategory === cat;
-              return `<button onclick="selectInfoCategory('${cat}')"
-                class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${active ? 'bg-indigo-700 text-white' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'}">
-                ${cat}
-              </button>`;
-            }).join('')}
-          </div>`;
-        if (currentInfoCategory !== '全部') {
-          items = items.filter(i => parseItemMeta(i.notes).category === currentInfoCategory);
-        }
-      } else {
-        items.sort((a, b) => String(a.time).localeCompare(String(b.time)));
-      }
-
-      if (items.length === 0) {
-        container.innerHTML = categoryBarHtml + `
-          <div class="bg-white rounded-3xl border border-dashed border-slate-300 p-8 text-center">
-            <p class="text-sm text-slate-500">
-              ${isBacklog
-                ? (currentBacklogCategory === '全部' ? '備選清單目前是空的，點擊右上方「新增景點」存入想去的地點或 Google Map 連結！' : `「${currentBacklogCategory}」分類下暫無備選項目。`)
-                : isInfo
-                ? (currentInfoCategory === '全部' ? '目前尚未新增重要資訊，點擊右上方按鈕加入機票、天氣、住宿或緊急聯絡資訊！' : `「${currentInfoCategory}」分類下暫無資訊。`)
-                : `Day ${currentDay} 尚未安排景點，點擊右上角「新增景點」開始規劃！`}
-            </p>
-          </div>`;
+      if (isExpense) {
+        renderExpenseView(container);
         return;
       }
-
-      const cardsHtml = items.map(item => {
+      if (isChecklist) {
+        renderChecklistView(container);
+        return;
+      }
+      let items = allItemsCache
+        .filter(i => String(i.trip_id) === String(currentTrip.id) && Number(i.day) === Number(currentDay));
+      const cardsHtml = items.map((item, idx) => {
         const loc = (item.location || '').trim();
         const displayTime = formatTime(item.time);
         const { category, cleanNotes } = parseItemMeta(item.notes);
         const isUrl = loc.startsWith('http');
         const mapUrl = loc
           ? (isUrl ? loc : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(loc)}`)
+          : '';
+        const prevItem = (!isBacklog && !isInfo && idx > 0) ? items[idx - 1] : null;
+        const nextItem = (!isBacklog && !isInfo && idx < items.length - 1) ? items[idx + 1] : null;
+        const nextLoc = nextItem ? (nextItem.location || nextItem.title || '').trim() : '';
+        const thisLoc = (loc && !isUrl) ? loc : (item.title || '').trim();
+        const routeUrl = (nextItem && thisLoc && nextLoc && !nextLoc.startsWith('http'))
+          ? `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(thisLoc)}&destination=${encodeURIComponent(nextLoc)}`
           : '';
 
         return `
@@ -1150,7 +1213,9 @@ function jsonRes(obj) {
             <div class="flex-1 min-w-0">
               <div class="flex items-start justify-between gap-2">
                 <h4 class="font-bold text-slate-900 text-base break-words">${escapeHtml(item.title)}</h4>
-                <div class="flex items-center gap-1 shrink-0">
+                <div class="flex items-center gap-0.5 shrink-0">
+                  ${(!isBacklog && !isInfo && prevItem) ? `<button onclick="swapItemOrder('${item.id}', '${prevItem.id}')" class="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition" title="上移"><i class="fa-solid fa-arrow-up text-[11px]"></i></button>` : ''}
+                  ${(!isBacklog && !isInfo && nextItem) ? `<button onclick="swapItemOrder('${item.id}', '${nextItem.id}')" class="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition" title="下移"><i class="fa-solid fa-arrow-down text-[11px]"></i></button>` : ''}
                   ${isBacklog ? `<button onclick='promoteItemToDay(${JSON.stringify(item).replace(/'/g, "&apos;")})' class="px-2 py-1 text-[11px] font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg transition mr-1" title="加入行程">加入行程</button>` : ''}
                   <button onclick='openItemModal(${JSON.stringify(item).replace(/'/g, "&apos;")})' class="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition" title="編輯">
                     <i class="fa-solid fa-pen text-xs"></i>
@@ -1171,10 +1236,280 @@ function jsonRes(obj) {
                 ${!isUrl ? `<span class="text-xs text-slate-400 truncate max-w-[200px]">${escapeHtml(loc)}</span>` : ''}
               </div>` : ''}
             </div>
-          </div>`;
+          </div>
+          ${routeUrl ? `
+          <div class="flex justify-center -my-1.5 relative z-10">
+            <a href="${routeUrl}" target="_blank" rel="noopener"
+              class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 hover:text-blue-600 bg-slate-100 hover:bg-blue-50 border border-slate-200 px-3 py-1 rounded-full transition">
+              <i class="fa-solid fa-route"></i>
+              <span>路線：前往「${escapeHtml(nextItem.title.slice(0, 12))}」</span>
+            </a>
+          </div>` : ''}`;
       }).join('');
 
       container.innerHTML = categoryBarHtml + cardsHtml;
+    }
+
+    // 交換兩個相鄰景點的時間順序
+    async function swapItemOrder(idA, idB) {
+      const a = allItemsCache.find(i => String(i.id) === String(idA));
+      const b = allItemsCache.find(i => String(i.id) === String(idB));
+      if (!a || !b) return;
+      const tmp = a.time;
+      a.time = b.time;
+      b.time = tmp;
+      saveTripsCache();
+      renderTimeline();
+      showToast('已調整順序，背景同步中...', 'success');
+      await callApi({ action: 'saveItem', item: a });
+      await callApi({ action: 'saveItem', item: b });
+    }
+
+    // 手動立即與雲端同步
+    async function manualSync() {
+      const icon = document.querySelector('#sync-btn i');
+      if (icon) icon.classList.add('fa-spin');
+      await loadTrips(false);
+      if (icon) icon.classList.remove('fa-spin');
+      showToast('已與雲端同步最新資料！', 'success');
+    }
+
+    // 匯率換算小工具
+    function openCurrencyModal() {
+      document.getElementById('currency-modal').classList.remove('hidden');
+      calcCurrency();
+    }
+    function onCurrencyChange() {
+      const code = document.getElementById('cur-code').value;
+      document.getElementById('cur-rate').value = DEFAULT_RATES[code] || 1;
+      calcCurrency();
+    }
+    function calcCurrency() {
+      const amt = parseFloat(document.getElementById('cur-amount').value) || 0;
+      const rate = parseFloat(document.getElementById('cur-rate').value) || 0;
+      document.getElementById('cur-result').textContent = `NT$ ${Math.round(amt * rate).toLocaleString()}`;
+    }
+
+    // =========================================================================
+    // 7. 分帳 / 記帳本 (day = -2)
+    // =========================================================================
+    function parseExpense(notes) {
+      try {
+        const obj = JSON.parse(notes || '{}');
+        return {
+          amount: Number(obj.amount) || 0,
+          currency: obj.currency || 'TWD',
+          payer: obj.payer || (currentTrip ? currentTrip.owner : ''),
+          participants: Array.isArray(obj.participants) && obj.participants.length > 0 ? obj.participants : (currentTrip ? currentTrip.members : [])
+        };
+      } catch (e) {
+        return { amount: 0, currency: 'TWD', payer: currentTrip ? currentTrip.owner : '', participants: currentTrip ? currentTrip.members : [] };
+      }
+    }
+
+    function renderExpenseView(container) {
+      const items = allItemsCache.filter(i => String(i.trip_id) === String(currentTrip.id) && Number(i.day) === -2);
+      if (items.length === 0) {
+        container.innerHTML = `<div class="bg-white rounded-3xl border border-dashed border-slate-300 p-8 text-center">
+          <i class="fa-solid fa-wallet text-3xl text-slate-300 mb-2"></i>
+          <p class="text-sm text-slate-500">目前還沒有分帳紀錄，點擊右上角「新增記帳」開始記錄！</p>
+        </div>`;
+        return;
+      }
+
+      // 依幣別分別計算每人淨餘額
+      const balancesByCur = {};
+      const totalsByCur = {};
+      items.forEach(it => {
+        const exp = parseExpense(it.notes);
+        if (!balancesByCur[exp.currency]) balancesByCur[exp.currency] = {};
+        totalsByCur[exp.currency] = (totalsByCur[exp.currency] || 0) + exp.amount;
+        const share = exp.amount / Math.max(1, exp.participants.length);
+        balancesByCur[exp.currency][exp.payer] = (balancesByCur[exp.currency][exp.payer] || 0) + exp.amount;
+        exp.participants.forEach(p => {
+          balancesByCur[exp.currency][p] = (balancesByCur[exp.currency][p] || 0) - share;
+        });
+      });
+
+      const summaryHtml = Object.keys(balancesByCur).map(cur => {
+        const bal = balancesByCur[cur];
+        const rows = Object.entries(bal).map(([person, val]) => {
+          const rounded = Math.round(val);
+          const color = rounded > 0 ? 'text-emerald-700 bg-emerald-50' : rounded < 0 ? 'text-rose-700 bg-rose-50' : 'text-slate-600 bg-slate-50';
+          const text = rounded > 0 ? `應收回 ${rounded.toLocaleString()}` : rounded < 0 ? `應付 ${Math.abs(rounded).toLocaleString()}` : '已結清';
+          return `<div class="flex items-center justify-between text-xs px-3 py-2 rounded-xl ${color}">
+            <span class="font-medium truncate">${escapeHtml(person)}</span>
+            <span class="font-bold shrink-0 ml-2">${cur} ${text}</span>
+          </div>`;
+        }).join('');
+        return `<div class="space-y-1.5">
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-500">
+            <span>${cur} 結算 (總花費 ${Math.round(totalsByCur[cur]).toLocaleString()})</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">${rows}</div>
+        </div>`;
+      }).join('');
+
+      const listHtml = items.map(it => {
+        const exp = parseExpense(it.notes);
+        return `<div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <h4 class="font-bold text-slate-900 text-sm truncate">${escapeHtml(it.title)}</h4>
+            <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(exp.payer)} 先墊 · ${exp.participants.length} 人分攤</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="text-sm font-bold text-emerald-700">${escapeHtml(exp.currency)} ${exp.amount.toLocaleString()}</span>
+            <button onclick='openExpenseModal(${JSON.stringify(it).replace(/'/g, "&apos;")})' class="p-1.5 text-slate-400 hover:text-blue-600 rounded-lg"><i class="fa-solid fa-pen text-xs"></i></button>
+            <button onclick="deleteItem('${it.id}')" class="p-1.5 text-slate-400 hover:text-red-600 rounded-lg"><i class="fa-solid fa-trash-can text-xs"></i></button>
+          </div>
+        </div>`;
+      }).join('');
+
+      container.innerHTML = `
+        <div class="bg-white rounded-2xl p-4 border border-emerald-200 shadow-sm space-y-3">
+          <h4 class="text-sm font-bold text-slate-900 flex items-center gap-1.5"><i class="fa-solid fa-scale-balanced text-emerald-600"></i>自動分帳結算</h4>
+          ${summaryHtml}
+        </div>
+        <div class="space-y-2.5">${listHtml}</div>`;
+    }
+
+    function openExpenseModal(item = null) {
+      const exp = item ? parseExpense(item.notes) : { amount: '', currency: 'JPY', payer: currentUser.email, participants: currentTrip.members };
+      document.getElementById('expense-modal-title').textContent = item ? '編輯花費 / 分帳' : '新增花費 / 分帳';
+      document.getElementById('exp-id').value = item ? item.id : '';
+      document.getElementById('exp-title').value = item ? item.title : '';
+      document.getElementById('exp-currency').value = exp.currency;
+      document.getElementById('exp-amount').value = exp.amount;
+
+      document.getElementById('exp-payer').innerHTML = currentTrip.members.map(m =>
+        `<option value="${escapeHtml(m)}" ${m === exp.payer ? 'selected' : ''}>${escapeHtml(m)}</option>`
+      ).join('');
+      document.getElementById('exp-participants').innerHTML = currentTrip.members.map(m =>
+        `<label class="inline-flex items-center gap-1.5 text-xs bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl cursor-pointer">
+          <input type="checkbox" class="exp-part-cb accent-emerald-600" value="${escapeHtml(m)}" ${exp.participants.includes(m) ? 'checked' : ''}>
+          <span>${escapeHtml(m)}</span>
+        </label>`
+      ).join('');
+      document.getElementById('expense-modal').classList.remove('hidden');
+    }
+
+    async function saveExpense(e) {
+      e.preventDefault();
+      const participants = [...document.querySelectorAll('.exp-part-cb:checked')].map(cb => cb.value);
+      if (participants.length === 0) {
+        showToast('請至少勾選一位分攤成員', 'error');
+        return;
+      }
+      const item = {
+        id: document.getElementById('exp-id').value || 'i' + Date.now(),
+        trip_id: currentTrip.id,
+        day: -2,
+        time: '00:00',
+        title: document.getElementById('exp-title').value.trim(),
+        location: '',
+        notes: JSON.stringify({
+          amount: parseFloat(document.getElementById('exp-amount').value) || 0,
+          currency: document.getElementById('exp-currency').value,
+          payer: document.getElementById('exp-payer').value,
+          participants
+        })
+      };
+      const idx = allItemsCache.findIndex(i => String(i.id) === String(item.id));
+      if (idx >= 0) allItemsCache[idx] = item;
+      else allItemsCache.push(item);
+      saveTripsCache();
+      closeModal('expense-modal');
+      renderDayTabs();
+      renderTimeline();
+      showToast('已儲存分帳！背景同步中...', 'success');
+      await callApi({ action: 'saveItem', item });
+    }
+
+    // =========================================================================
+    // 8. 行前打包清單 / CheckList (day = -3)
+    // =========================================================================
+    function parseChecklist(notes) {
+      try {
+        const obj = JSON.parse(notes || '{}');
+        return { done: Boolean(obj.done), note: obj.note || '' };
+      } catch (e) {
+        return { done: false, note: String(notes || '') };
+      }
+    }
+
+    function renderChecklistView(container) {
+      const items = allItemsCache.filter(i => String(i.trip_id) === String(currentTrip.id) && Number(i.day) === -3);
+      if (items.length === 0) {
+        container.innerHTML = `<div class="bg-white rounded-3xl border border-dashed border-slate-300 p-8 text-center">
+          <i class="fa-solid fa-list-check text-3xl text-slate-300 mb-2"></i>
+          <p class="text-sm text-slate-500">目前沒有待辦項目，點擊右上角「新增待辦」建立行前打包清單！</p>
+        </div>`;
+        return;
+      }
+      const doneCount = items.filter(i => parseChecklist(i.notes).done).length;
+      const pct = Math.round((doneCount / items.length) * 100);
+      const listHtml = items.map(it => {
+        const chk = parseChecklist(it.notes);
+        return `<div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm flex items-center gap-3">
+          <button onclick="toggleChecklistItem('${it.id}')" class="w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition ${chk.done ? 'bg-teal-600 border-teal-600 text-white' : 'border-slate-300 hover:border-teal-500'}">
+            ${chk.done ? '<i class="fa-solid fa-check text-xs"></i>' : ''}
+          </button>
+          <div class="flex-1 min-w-0 cursor-pointer" onclick="toggleChecklistItem('${it.id}')">
+            <p class="text-sm font-semibold ${chk.done ? 'line-through text-slate-400' : 'text-slate-800'}">${escapeHtml(it.title)}</p>
+            ${chk.note ? `<p class="text-xs text-slate-400 mt-0.5">${escapeHtml(chk.note)}</p>` : ''}
+          </div>
+          <button onclick="deleteItem('${it.id}')" class="p-2 text-slate-400 hover:text-red-600 rounded-lg"><i class="fa-solid fa-trash-can text-xs"></i></button>
+        </div>`;
+      }).join('');
+
+      container.innerHTML = `
+        <div class="bg-white rounded-2xl p-4 border border-teal-200 shadow-sm">
+          <div class="flex items-center justify-between text-xs font-semibold text-teal-800 mb-2">
+            <span>準備進度：${doneCount} / ${items.length}</span>
+            <span>${pct}%</span>
+          </div>
+          <div class="w-full h-2 bg-teal-50 rounded-full overflow-hidden">
+            <div class="h-full bg-teal-600 transition-all duration-300" style="width:${pct}%"></div>
+          </div>
+        </div>
+        <div class="space-y-2">${listHtml}</div>`;
+    }
+
+    function openChecklistModal() {
+      document.getElementById('chk-title').value = '';
+      document.getElementById('chk-notes').value = '';
+      document.getElementById('check-modal').classList.remove('hidden');
+    }
+
+    async function saveChecklistItem(e) {
+      e.preventDefault();
+      const item = {
+        id: 'i' + Date.now(),
+        trip_id: currentTrip.id,
+        day: -3,
+        time: '00:00',
+        title: document.getElementById('chk-title').value.trim(),
+        location: '',
+        notes: JSON.stringify({ done: false, note: document.getElementById('chk-notes').value.trim() })
+      };
+      allItemsCache.push(item);
+      saveTripsCache();
+      closeModal('check-modal');
+      renderDayTabs();
+      renderTimeline();
+      showToast('已加入行前清單！背景同步中...', 'success');
+      await callApi({ action: 'saveItem', item });
+    }
+
+    async function toggleChecklistItem(itemId) {
+      const it = allItemsCache.find(i => String(i.id) === String(itemId));
+      if (!it) return;
+      const chk = parseChecklist(it.notes);
+      chk.done = !chk.done;
+      it.notes = JSON.stringify(chk);
+      saveTripsCache();
+      renderTimeline();
+      await callApi({ action: 'saveItem', item: it });
     }
 
     function promoteItemToDay(item) {
@@ -1369,7 +1704,7 @@ function jsonRes(obj) {
   </script>
   <!-- 頁尾版本號 -->
   <footer class="w-full max-w-3xl mx-auto px-4 py-6 text-center text-xs text-slate-400">
-    TripSync · 版本 <span id="app-version-footer">v1.6.0</span>
+    TripSync · 版本 <span id="app-version-footer">v2.0.0</span>
   </footer>
 </body>
 </html>
