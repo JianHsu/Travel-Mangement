@@ -1261,6 +1261,24 @@ function jsonRes(obj) {
       renderDayTabs();
       renderTimeline();
       showToast(day === 0 ? '已加入備選清單！背景同步中...' : (day === -1 ? '已儲存重要資訊！背景同步中...' : '已儲存景點！背景同步中...'), 'success');
+
+      const res = await callApi({ action: 'saveItem', item });
+      if (!res.ok) {
+        showToast(res.error || '儲存失敗', 'error');
+        await loadTrips(true);
+      }
+    }
+
+    async function deleteItem(itemId) {
+      allItemsCache = allItemsCache.filter(i => String(i.id) !== String(itemId));
+      saveTripsCache();
+      renderDayTabs();
+      renderTimeline();
+      showToast('已刪除，背景同步中...', 'success');
+
+      const res = await callApi({ action: 'deleteItem', item_id: itemId });
+      if (!res.ok) {
+        showToast(res.error || '刪除失敗', 'error');
         await loadTrips(true);
       }
     }
