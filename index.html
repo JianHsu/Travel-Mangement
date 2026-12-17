@@ -565,8 +565,10 @@ function jsonRes(obj) {
     // =========================================================================
     // 2. 初始化
     // =========================================================================
-    document.getElementById('app-version-badge').textContent = APP_VERSION;
-    document.getElementById('app-version-footer').textContent = APP_VERSION;
+    const versionBadgeEl = document.getElementById('app-version-badge');
+    if (versionBadgeEl) versionBadgeEl.textContent = APP_VERSION;
+    const versionFooterEl = document.getElementById('app-version-footer');
+    if (versionFooterEl) versionFooterEl.textContent = APP_VERSION;
     document.getElementById('gas-code').value = GAS_TEMPLATE;
     document.getElementById('api-url-input').value = API_URL;
     updateModeBadge();
@@ -1244,5 +1246,9 @@ function jsonRes(obj) {
       return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
     }
   </script>
+  <!-- 頁尾版本號 -->
+  <footer class="w-full max-w-3xl mx-auto px-4 py-6 text-center text-xs text-slate-400">
+    TripSync · 版本 <span id="app-version-footer">v1.5.0</span>
+  </footer>
 </body>
 </html>
