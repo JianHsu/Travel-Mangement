@@ -46,7 +46,7 @@
         <div>
           <div class="flex items-center gap-1.5">
             <h1 class="font-bold text-slate-900 text-base leading-tight">TripSync</h1>
-            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v1.3.0</span>
+            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v1.4.0</span>
           </div>
           <p id="mode-badge" class="text-[11px] font-medium text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded inline-block">Demo 預覽模式</p>
         </div>
@@ -193,7 +193,7 @@
 
   <!-- 頁尾版本資訊 -->
   <footer class="py-4 text-center text-xs text-slate-400">
-    TripSync &middot; 版本 <span id="app-version-footer">v1.3.0</span>
+    TripSync &middot; 版本 <span id="app-version-footer">v1.4.0</span>
   </footer>
 
   <!-- Modal: 新增 / 編輯 行程與權限管理 -->
@@ -352,7 +352,7 @@
     // =========================================================================
     // 1. 狀態與預設 Demo 資料
     // =========================================================================
-    const APP_VERSION = 'v1.3.0';
+    const APP_VERSION = 'v1.4.0';
     // 安全讀寫 localStorage (避免在 iframe / 預覽環境 / 無痕模式拋出錯誤導致所有按鈕失效)
     const memoryStorage = {};
     function safeGetStorage(key) {
@@ -423,130 +423,137 @@
 
     // Google Apps Script 後端程式碼範本 (管理員密碼改由後端驗證，不寫在公開前端)
     const GAS_TEMPLATE = `function doPost(e) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const data = JSON.parse(e.postData.contents);
-  const action = data.action;
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const data = JSON.parse(e.postData.contents);
+    const action = data.action;
 
-  // 管理員密碼 (寫死於後端 Apps Script，部署前請自行修改)
-  const ADMIN_PIN = 'admin1234';
-  if (action === 'verifyAdmin') {
-    const reqAdminPin = String(data.admin_pin || '').trim();
-    if (reqAdminPin === ADMIN_PIN) {
+    // 管理員密碼 (寫死於後端 Apps Script，部署前請自行修改)
+    const ADMIN_PIN = 'admin1234';
+    if (action === 'verifyAdmin') {
+      const reqAdminPin = String(data.admin_pin || '').trim();
+      if (reqAdminPin === ADMIN_PIN) {
+        return jsonRes({ ok: true });
+      }
+      return jsonRes({ ok: false, error: '管理員密碼錯誤' });
+    }
+
+    const getRows = (name) => {
+      const sheet = ss.getSheetByName(name);
+      if (!sheet) return [];
+      const values = sheet.getDataRange().getValues();
+      if (values.length < 2) return [];
+      const headers = values[0].map(h => String(h).trim());
+      return values.slice(1).map((row, idx) => {
+        const obj = { _row: idx + 2 };
+        headers.forEach((h, i) => obj[h] = row[i]);
+        return obj;
+      });
+    };
+
+    // 驗證使用者 (統一轉小寫並去除空白，避免大小寫誤差)
+    const users = getRows('Users');
+    const reqEmail = String(data.email || '').trim().toLowerCase();
+    const reqPin = String(data.pin || '').trim();
+    const user = users.find(u => String(u.email).trim().toLowerCase() === reqEmail && String(u.pin).trim() === reqPin);
+    if (!user) return jsonRes({ ok: false, error: '帳號或密碼錯誤' });
+    const userEmail = String(user.email).trim().toLowerCase();
+
+    const tripsSheet = ss.getSheetByName('Trips');
+    const itemsSheet = ss.getSheetByName('Items');
+    if (!tripsSheet || !itemsSheet) {
+      return jsonRes({ ok: false, error: '找不到 Trips 或 Items 工作表，請檢查分頁名稱大小寫' });
+    }
+
+    if (action === 'login') {
+      return jsonRes({ ok: true, user: { email: userEmail, name: user.name } });
+    }
+
+    // 取得該使用者有權限的行程 (後端嚴格過濾)
+    const allTrips = getRows('Trips');
+    const myTrips = allTrips.filter(t => {
+      const owner = String(t.owner || '').trim().toLowerCase();
+      const list = String(t.members || '').split(',').map(s => s.trim().toLowerCase());
+      return owner === userEmail || list.includes(userEmail);
+    });
+
+    if (action === 'getTrips') {
+      const allItems = getRows('Items');
+      const myTripIds = new Set(myTrips.map(t => String(t.id)));
+      const myItems = allItems
+        .filter(i => myTripIds.has(String(i.trip_id)))
+        .map(({ _row, ...rest }) => rest); // 移除內部列號 _row，避免外洩
+
+      return jsonRes({
+        ok: true,
+        trips: myTrips.map(({ _row, ...t }) => ({
+          ...t,
+          owner: String(t.owner || '').trim().toLowerCase(),
+          members: String(t.members || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean)
+        })),
+        items: myItems
+      });
+    }
+
+    if (action === 'saveTrip') {
+      const t = data.trip;
+      const rawMembers = Array.isArray(t.members) ? t.members : String(t.members || '').split(',');
+      const cleanMembers = [...new Set(rawMembers.map(s => String(s).trim().toLowerCase()).filter(Boolean))];
+      const existing = allTrips.find(x => String(x.id) === String(t.id));
+
+      if (existing) {
+        if (!myTrips.some(x => String(x.id) === String(t.id))) return jsonRes({ ok: false, error: '無權限修改此行程' });
+        const owner = String(existing.owner || '').trim().toLowerCase();
+        // 安全修補：只有建立者 (owner) 可以修改成員權限名單，避免被其他參與者踢出
+        const finalMembersStr = (owner === userEmail)
+          ? [...new Set([...cleanMembers, owner])].join(',')
+          : String(existing.members || '');
+        tripsSheet.getRange(existing._row, 1, 1, 6).setValues([[t.id, t.title, t.start_date, t.end_date, owner, finalMembersStr]]);
+      } else {
+        const finalMembersStr = [...new Set([...cleanMembers, userEmail])].join(',');
+        tripsSheet.appendRow([t.id, t.title, t.start_date, t.end_date, userEmail, finalMembersStr]);
+      }
       return jsonRes({ ok: true });
     }
-    return jsonRes({ ok: false, error: '管理員密碼錯誤' });
-  }
 
-  const getRows = (name) => {
-    const sheet = ss.getSheetByName(name);
-    if (!sheet) return [];
-    const values = sheet.getDataRange().getValues();
-    if (values.length < 2) return [];
-    const headers = values[0].map(h => String(h).trim());
-    return values.slice(1).map((row, idx) => {
-      const obj = { _row: idx + 2 };
-      headers.forEach((h, i) => obj[h] = row[i]);
-      return obj;
-    });
-  };
-
-  // 驗證使用者 (統一轉小寫並去除空白，避免大小寫誤差)
-  const users = getRows('Users');
-  const reqEmail = String(data.email || '').trim().toLowerCase();
-  const reqPin = String(data.pin || '').trim();
-  const user = users.find(u => String(u.email).trim().toLowerCase() === reqEmail && String(u.pin).trim() === reqPin);
-  if (!user) return jsonRes({ ok: false, error: '帳號或密碼錯誤' });
-  const userEmail = String(user.email).trim().toLowerCase();
-
-  const tripsSheet = ss.getSheetByName('Trips');
-  const itemsSheet = ss.getSheetByName('Items');
-
-  if (action === 'login') {
-    return jsonRes({ ok: true, user: { email: userEmail, name: user.name } });
-  }
-
-  // 取得該使用者有權限的行程 (後端嚴格過濾)
-  const allTrips = getRows('Trips');
-  const myTrips = allTrips.filter(t => {
-    const owner = String(t.owner || '').trim().toLowerCase();
-    const list = String(t.members || '').split(',').map(s => s.trim().toLowerCase());
-    return owner === userEmail || list.includes(userEmail);
-  });
-
-  if (action === 'getTrips') {
-    const allItems = getRows('Items');
-    const myTripIds = new Set(myTrips.map(t => String(t.id)));
-    const myItems = allItems
-      .filter(i => myTripIds.has(String(i.trip_id)))
-      .map(({ _row, ...rest }) => rest); // 移除內部列號 _row，避免外洩
-
-    return jsonRes({
-      ok: true,
-      trips: myTrips.map(({ _row, ...t }) => ({
-        ...t,
-        owner: String(t.owner || '').trim().toLowerCase(),
-        members: String(t.members || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean)
-      })),
-      items: myItems
-    });
-  }
-
-  if (action === 'saveTrip') {
-    const t = data.trip;
-    const rawMembers = Array.isArray(t.members) ? t.members : String(t.members || '').split(',');
-    const cleanMembers = [...new Set(rawMembers.map(s => String(s).trim().toLowerCase()).filter(Boolean))];
-    const existing = allTrips.find(x => String(x.id) === String(t.id));
-
-    if (existing) {
-      if (!myTrips.some(x => String(x.id) === String(t.id))) return jsonRes({ ok: false, error: '無權限修改此行程' });
-      const owner = String(existing.owner || '').trim().toLowerCase();
-      // 安全修補：只有建立者 (owner) 可以修改成員權限名單，避免被其他參與者踢出
-      const finalMembersStr = (owner === userEmail)
-        ? [...new Set([...cleanMembers, owner])].join(',')
-        : String(existing.members || '');
-      tripsSheet.getRange(existing._row, 1, 1, 6).setValues([[t.id, t.title, t.start_date, t.end_date, owner, finalMembersStr]]);
-    } else {
-      const finalMembersStr = [...new Set([...cleanMembers, userEmail])].join(',');
-      tripsSheet.appendRow([t.id, t.title, t.start_date, t.end_date, userEmail, finalMembersStr]);
-    }
-    return jsonRes({ ok: true });
-  }
-
-  if (action === 'deleteTrip') {
-    const target = myTrips.find(x => String(x.id) === String(data.trip_id));
-    if (!target || String(target.owner).trim().toLowerCase() !== userEmail) {
-      return jsonRes({ ok: false, error: '僅建立者可刪除行程' });
-    }
-    tripsSheet.deleteRow(target._row);
-    return jsonRes({ ok: true });
-  }
-
-  if (action === 'saveItem') {
-    const it = data.item;
-    if (!myTrips.some(x => String(x.id) === String(it.trip_id))) return jsonRes({ ok: false, error: '無權限編輯此行程' });
-    const allItems = getRows('Items');
-    const existing = allItems.find(x => String(x.id) === String(it.id));
-    if (existing) {
-      // 安全修補：確認「原本的景點」也屬於該使用者有權限的行程，防止跨行程 ID 覆寫
-      if (!myTrips.some(x => String(x.id) === String(existing.trip_id))) {
-        return jsonRes({ ok: false, error: '無權限修改此景點' });
+    if (action === 'deleteTrip') {
+      const target = myTrips.find(x => String(x.id) === String(data.trip_id));
+      if (!target || String(target.owner).trim().toLowerCase() !== userEmail) {
+        return jsonRes({ ok: false, error: '僅建立者可刪除行程' });
       }
-      itemsSheet.getRange(existing._row, 1, 1, 7).setValues([[it.id, existing.trip_id, it.day, it.time, it.title, it.location, it.notes]]);
-    } else {
-      itemsSheet.appendRow([it.id, it.trip_id, it.day, it.time, it.title, it.location, it.notes]);
+      tripsSheet.deleteRow(target._row);
+      return jsonRes({ ok: true });
     }
-    return jsonRes({ ok: true });
-  }
 
-  if (action === 'deleteItem') {
-    const allItems = getRows('Items');
-    const target = allItems.find(x => String(x.id) === String(data.item_id));
-    if (!target || !myTrips.some(x => String(x.id) === String(target.trip_id))) return jsonRes({ ok: false, error: '無權限刪除此景點' });
-    itemsSheet.deleteRow(target._row);
-    return jsonRes({ ok: true });
-  }
+    if (action === 'saveItem') {
+      const it = data.item;
+      if (!myTrips.some(x => String(x.id) === String(it.trip_id))) return jsonRes({ ok: false, error: '無權限編輯此行程' });
+      const allItems = getRows('Items');
+      const existing = allItems.find(x => String(x.id) === String(it.id));
+      if (existing) {
+        // 安全修補：確認「原本的景點」也屬於該使用者有權限的行程，防止跨行程 ID 覆寫
+        if (!myTrips.some(x => String(x.id) === String(existing.trip_id))) {
+          return jsonRes({ ok: false, error: '無權限修改此景點' });
+        }
+        itemsSheet.getRange(existing._row, 1, 1, 7).setValues([[it.id, existing.trip_id, it.day, it.time, it.title, it.location, it.notes]]);
+      } else {
+        itemsSheet.appendRow([it.id, it.trip_id, it.day, it.time, it.title, it.location, it.notes]);
+      }
+      return jsonRes({ ok: true });
+    }
 
-  return jsonRes({ ok: false, error: 'Unknown action' });
+    if (action === 'deleteItem') {
+      const allItems = getRows('Items');
+      const target = allItems.find(x => String(x.id) === String(data.item_id));
+      if (!target || !myTrips.some(x => String(x.id) === String(target.trip_id))) return jsonRes({ ok: false, error: '無權限刪除此景點' });
+      itemsSheet.deleteRow(target._row);
+      return jsonRes({ ok: true });
+    }
+
+    return jsonRes({ ok: false, error: 'Unknown action' });
+  } catch (err) {
+    return jsonRes({ ok: false, error: '後端錯誤：' + err.message });
+  }
 }
 
 function jsonRes(obj) {
@@ -561,6 +568,36 @@ function jsonRes(obj) {
     document.getElementById('gas-code').value = GAS_TEMPLATE;
     document.getElementById('api-url-input').value = API_URL;
     updateModeBadge();
+
+    // 日期與時間格式化 (處理 Google Sheets 自動轉成的 ISO 字串，保留正確本地年月日 / 時分)
+    function formatDate(val) {
+      if (!val) return '';
+      const s = String(val).trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+      const d = new Date(s);
+      if (isNaN(d.getTime())) return s.slice(0, 10);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function formatTime(val) {
+      if (!val) return '';
+      const s = String(val).trim();
+      if (/^\d{1,2}:\d{2}$/.test(s)) return s.padStart(5, '0');
+      const d = new Date(s);
+      if (isNaN(d.getTime())) return s.slice(0, 5);
+      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function getCacheKey() {
+      return `tripsync_cache_${currentUser ? currentUser.email : 'guest'}`;
+    }
+
+    function saveTripsCache() {
+      safeSetStorage(getCacheKey(), JSON.stringify({ trips: tripsData, items: allItemsCache }));
+    }
 
     if (currentUser) {
       showAppView();
@@ -599,154 +636,54 @@ function jsonRes(obj) {
     }
 
     // =========================================================================
-    // 3. API 呼叫層 (自動切換 Demo / Google Sheets)
-    // =========================================================================
-    async function callApi(payload) {
-      if (!API_URL) {
-        return handleDemoApi(payload);
-      }
-      const res = await fetch(API_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // 避免 GAS CORS preflight 問題
-        body: JSON.stringify({
-          ...payload,
-          email: currentUser?.email || payload.email,
-          pin: currentUser?.pin || payload.pin
-        })
-      });
-      return await res.json();
-    }
-
-    function handleDemoApi(payload) {
-      const { action } = payload;
-      if (action === 'login') {
-        const u = DEMO_DB.users.find(x => x.email === payload.email && x.pin === payload.pin);
-        if (!u) return { ok: false, error: 'Demo 帳號或密碼錯誤 (請點下方快速填入)' };
-        return { ok: true, user: { email: u.email, name: u.name } };
-      }
-      const email = currentUser.email.toLowerCase();
-      const myTrips = DEMO_DB.trips.filter(t => t.owner === email || t.members.map(m => m.toLowerCase()).includes(email));
-
-      if (action === 'getTrips') {
-        const ids = new Set(myTrips.map(t => t.id));
-        const myItems = DEMO_DB.items.filter(i => ids.has(i.trip_id));
-        return { ok: true, trips: myTrips, items: myItems };
-      }
-      if (action === 'saveTrip') {
-        const idx = DEMO_DB.trips.findIndex(t => t.id === payload.trip.id);
-        if (idx >= 0) DEMO_DB.trips[idx] = { ...DEMO_DB.trips[idx], ...payload.trip };
-        else DEMO_DB.trips.push({ ...payload.trip, owner: currentUser.email });
-        return { ok: true };
-      }
-      if (action === 'deleteTrip') {
-        DEMO_DB.trips = DEMO_DB.trips.filter(t => t.id !== payload.trip_id);
-        DEMO_DB.items = DEMO_DB.items.filter(i => i.trip_id !== payload.trip_id);
-        return { ok: true };
-      }
-      if (action === 'saveItem') {
-        const idx = DEMO_DB.items.findIndex(i => i.id === payload.item.id);
-        if (idx >= 0) DEMO_DB.items[idx] = payload.item;
-        else DEMO_DB.items.push(payload.item);
-        return { ok: true };
-      }
-      if (action === 'deleteItem') {
-        DEMO_DB.items = DEMO_DB.items.filter(i => i.id !== payload.item_id);
-        return { ok: true };
-      }
-      return { ok: false, error: '未知操作' };
-    }
-
-    // =========================================================================
-    // 4. 登入與登出
-    // =========================================================================
-    function fillDemo(email, pin) {
-      document.getElementById('login-email').value = email;
-      document.getElementById('login-pin').value = pin;
-    }
-
-    async function handleLogin(e) {
-      e.preventDefault();
-      const email = document.getElementById('login-email').value.trim().toLowerCase();
-      const pin = document.getElementById('login-pin').value.trim();
-      const btn = document.getElementById('login-btn');
-      btn.disabled = true;
-      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 驗證中...';
-
-      try {
-        const res = await callApi({ action: 'login', email, pin });
-        if (!res.ok) {
-          showToast(res.error || '登入失敗', 'error');
-        } else {
-          currentUser = { email: res.user.email, name: res.user.name, pin };
-          safeSetStorage('tripsync_user', JSON.stringify(currentUser));
-          showToast(`歡迎回來，${currentUser.name}！`, 'success');
-          showAppView();
-          loadTrips();
-        }
-      } catch (err) {
-        showToast('無法連線至資料庫，請檢查 API 網址', 'error');
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = '<span>進入行程表</span><i class="fa-solid fa-arrow-right"></i>';
-      }
-    }
-
-    function logout() {
-      safeRemoveStorage('tripsync_user');
-      currentUser = null;
-      currentTrip = null;
-      showLoginView();
-      showToast('已登出帳號');
-    }
-
-    function showLoginView() {
-      document.getElementById('login-view').classList.remove('hidden');
-      document.getElementById('trips-view').classList.add('hidden');
-      document.getElementById('detail-view').classList.add('hidden');
-      document.getElementById('user-menu').classList.add('hidden');
-    }
-
-    function showAppView() {
-      document.getElementById('login-view').classList.add('hidden');
-      document.getElementById('user-menu').classList.remove('hidden');
-      document.getElementById('user-avatar').textContent = (currentUser.name || currentUser.email)[0].toUpperCase();
-      document.getElementById('welcome-text').textContent = `目前帳號：${currentUser.email}`;
-      goHome();
-    }
-
-    function goHome() {
-      if (!currentUser) return;
-      currentTrip = null;
-      document.getElementById('trips-view').classList.remove('hidden');
-      document.getElementById('detail-view').classList.add('hidden');
-    }
-
-    // =========================================================================
-    // 5. 行程總覽邏輯
+    // 5. 行程總覽邏輯 (快取秒開 + 背景同步)
     // =========================================================================
     let allItemsCache = [];
 
-    async function loadTrips() {
+    async function loadTrips(silent = false) {
       const grid = document.getElementById('trips-grid');
-      grid.innerHTML = '<div class="col-span-full text-center py-10 text-slate-400"><i class="fa-solid fa-spinner fa-spin mr-2"></i>正在同步雲端行程...</div>';
+
+      // 優先讀取本地快取立即渲染，大幅改善等待體感
+      if (!silent && tripsData.length === 0) {
+        try {
+          const cached = JSON.parse(safeGetStorage(getCacheKey()) || 'null');
+          if (cached && Array.isArray(cached.trips)) {
+            tripsData = cached.trips;
+            allItemsCache = cached.items || [];
+            renderTrips();
+          }
+        } catch (e) {}
+      }
+
+      if (!silent && tripsData.length === 0) {
+        grid.innerHTML = '<div class="col-span-full text-center py-10 text-slate-400"><i class="fa-solid fa-spinner fa-spin mr-2"></i>正在同步雲端行程...</div>';
+      }
 
       try {
         const res = await callApi({ action: 'getTrips' });
         if (!res.ok) {
-          showToast(res.error || '讀取失敗', 'error');
+          if (!silent) showToast(res.error || '讀取失敗', 'error');
           return;
         }
-        tripsData = res.trips || [];
-        allItemsCache = res.items || [];
+        tripsData = (res.trips || []).map(t => ({
+          ...t,
+          start_date: formatDate(t.start_date),
+          end_date: formatDate(t.end_date)
+        }));
+        allItemsCache = (res.items || []).map(i => ({
+          ...i,
+          time: formatTime(i.time)
+        }));
+        saveTripsCache();
         renderTrips();
 
         if (currentTrip) {
-          const updated = tripsData.find(t => t.id === currentTrip.id);
+          const updated = tripsData.find(t => String(t.id) === String(currentTrip.id));
           if (updated) openTripDetail(updated);
           else goHome();
         }
       } catch (err) {
-        showToast('讀取行程失敗', 'error');
+        if (!silent) showToast('讀取行程失敗', 'error');
       }
     }
 
@@ -776,7 +713,7 @@ function jsonRes(obj) {
                 <span class="text-xs text-slate-400"><i class="fa-solid fa-users mr-1"></i>${trip.members.length} 人</span>
               </div>
               <h3 class="text-lg font-bold text-slate-900 group-hover:text-blue-600 transition">${escapeHtml(trip.title)}</h3>
-              <p class="text-xs text-slate-500 mt-1.5"><i class="fa-regular fa-calendar mr-1.5"></i>${trip.start_date} ~ ${trip.end_date}</p>
+              <p class="text-xs text-slate-500 mt-1.5"><i class="fa-regular fa-calendar mr-1.5"></i>${formatDate(trip.start_date)} ~ ${formatDate(trip.end_date)}</p>
             </div>
             <div class="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-medium text-slate-500">
               <span><i class="fa-solid fa-location-dot text-blue-500 mr-1"></i>${count} 個景點</span>
@@ -796,7 +733,7 @@ function jsonRes(obj) {
 
       const isOwner = trip.owner === currentUser.email;
       document.getElementById('detail-title').textContent = trip.title;
-      document.getElementById('detail-date-range').innerHTML = `<i class="fa-regular fa-calendar mr-1"></i>${trip.start_date} ~ ${trip.end_date}`;
+      document.getElementById('detail-date-range').innerHTML = `<i class="fa-regular fa-calendar mr-1"></i>${formatDate(trip.start_date)} ~ ${formatDate(trip.end_date)}`;
       document.getElementById('detail-role-badge').textContent = isOwner ? '建立者' : '共同編輯者';
       document.getElementById('delete-trip-btn').classList.toggle('hidden', !isOwner);
 
@@ -809,8 +746,8 @@ function jsonRes(obj) {
     }
 
     function renderDayTabs() {
-      const start = new Date(currentTrip.start_date);
-      const end = new Date(currentTrip.end_date);
+      const start = new Date(formatDate(currentTrip.start_date));
+      const end = new Date(formatDate(currentTrip.end_date));
       const totalDays = Math.max(1, Math.min(30, Math.round((end - start) / 86400000) + 1));
       if (currentDay > totalDays) currentDay = 1;
 
@@ -848,14 +785,15 @@ function jsonRes(obj) {
 
       container.innerHTML = items.map(item => {
         const loc = (item.location || '').trim();
-        const mapUrl = loc.startsWith('http')
-          ? loc
-          : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(loc || item.title)}`;
+        const displayTime = formatTime(item.time);
+        const mapUrl = loc
+          ? (loc.startsWith('http') ? loc : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(loc)}`)
+          : '';
 
         return `
           <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex gap-4">
             <div class="flex flex-col items-center shrink-0 w-14">
-              <span class="text-sm font-bold text-blue-600 bg-blue-50 px-2 py-1 rounded-lg">${escapeHtml(item.time)}</span>
+              <span class="text-sm font-bold text-blue-600 bg-blue-50 px-2 py-1 rounded-lg">${escapeHtml(displayTime)}</span>
               <div class="w-0.5 flex-1 bg-slate-100 mt-2"></div>
             </div>
             <div class="flex-1 min-w-0">
@@ -871,28 +809,29 @@ function jsonRes(obj) {
                 </div>
               </div>
               ${item.notes ? `<p class="text-sm text-slate-600 mt-1.5 whitespace-pre-line">${escapeHtml(item.notes)}</p>` : ''}
+              ${loc ? `
               <div class="mt-3 flex items-center gap-2 flex-wrap">
                 <a href="${mapUrl}" target="_blank" rel="noopener"
                   class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-xl transition">
                   <i class="fa-solid fa-location-arrow"></i>
                   <span>開啟 Google Map 導航</span>
                 </a>
-                ${loc && !loc.startsWith('http') ? `<span class="text-xs text-slate-400 truncate max-w-[200px]">${escapeHtml(loc)}</span>` : ''}
-              </div>
+                ${!loc.startsWith('http') ? `<span class="text-xs text-slate-400 truncate max-w-[200px]">${escapeHtml(loc)}</span>` : ''}
+              </div>` : ''}
             </div>
           </div>`;
       }).join('');
     }
 
     // =========================================================================
-    // 7. Modal 新增 / 修改 / 刪除
+    // 7. Modal 新增 / 修改 / 刪除 (樂觀更新，操作立即回應)
     // =========================================================================
     function openTripModal(trip = null) {
       document.getElementById('trip-modal-title').textContent = trip ? '行程設定與權限管理' : '新增旅遊行程';
       document.getElementById('trip-id').value = trip ? trip.id : '';
       document.getElementById('trip-title').value = trip ? trip.title : '';
-      document.getElementById('trip-start').value = trip ? trip.start_date : new Date().toISOString().split('T')[0];
-      document.getElementById('trip-end').value = trip ? trip.end_date : new Date(Date.now() + 86400000 * 3).toISOString().split('T')[0];
+      document.getElementById('trip-start').value = trip ? formatDate(trip.start_date) : new Date().toISOString().split('T')[0];
+      document.getElementById('trip-end').value = trip ? formatDate(trip.end_date) : new Date(Date.now() + 86400000 * 3).toISOString().split('T')[0];
       document.getElementById('trip-members').value = trip ? trip.members.join(', ') : currentUser.email;
       document.getElementById('trip-modal').classList.remove('hidden');
     }
@@ -907,18 +846,112 @@ function jsonRes(obj) {
       const trip = {
         id,
         title: document.getElementById('trip-title').value.trim(),
-        start_date: document.getElementById('trip-start').value,
-        end_date: document.getElementById('trip-end').value,
+        start_date: formatDate(document.getElementById('trip-start').value),
+        end_date: formatDate(document.getElementById('trip-end').value),
         members: [...new Set(rawMembers)]
       };
 
-      const res = await callApi({ action: 'saveTrip', trip });
-      if (res.ok) {
-        closeModal('trip-modal');
-        showToast('行程與權限已儲存！', 'success');
-        await loadTrips();
+      // 樂觀更新本地畫面
+      const existingIdx = tripsData.findIndex(t => String(t.id) === String(id));
+      if (existingIdx >= 0) {
+        tripsData[existingIdx] = { ...tripsData[existingIdx], ...trip };
       } else {
-        showToast(res.error || '儲存失敗', 'error');
+        tripsData.push({ ...trip, owner: currentUser.email });
+      }
+      saveTripsCache();
+      renderTrips();
+      if (currentTrip && String(currentTrip.id) === String(id)) {
+        openTripDetail(tripsData.find(t => String(t.id) === String(id)));
+      }
+      closeModal('trip-modal');
+      showToast('已更新！背景同步試算表中...', 'success');
+
+      try {
+        const res = await callApi({ action: 'saveTrip', trip });
+        if (!res.ok) {
+          showToast(res.error || '雲端儲存失敗，正在還原', 'error');
+          await loadTrips(true);
+        }
+      } catch (err) {
+        showToast('連線異常，雲端同步失敗', 'error');
+      }
+    }
+
+    async function deleteCurrentTrip() {
+      if (!currentTrip) return;
+      const targetId = currentTrip.id;
+
+      // 樂觀更新
+      tripsData = tripsData.filter(t => String(t.id) !== String(targetId));
+      allItemsCache = allItemsCache.filter(i => String(i.trip_id) !== String(targetId));
+      saveTripsCache();
+      currentTrip = null;
+      renderTrips();
+      goHome();
+      showToast('行程已刪除，背景同步中...', 'success');
+
+      const res = await callApi({ action: 'deleteTrip', trip_id: targetId });
+      if (!res.ok) {
+        showToast(res.error || '刪除失敗', 'error');
+        await loadTrips(true);
+      }
+    }
+
+    function openItemModal(item = null) {
+      document.getElementById('item-modal-title').textContent = item ? '編輯景點' : '新增景點';
+      document.getElementById('item-id').value = item ? item.id : '';
+      document.getElementById('item-day').value = item ? item.day : currentDay;
+      document.getElementById('item-time').value = item ? formatTime(item.time) : '10:00';
+      document.getElementById('item-title').value = item ? item.title : '';
+      document.getElementById('item-location').value = item ? (item.location || '') : '';
+      document.getElementById('item-notes').value = item ? (item.notes || '') : '';
+      document.getElementById('item-modal').classList.remove('hidden');
+    }
+
+    async function saveItem(e) {
+      e.preventDefault();
+      const item = {
+        id: document.getElementById('item-id').value || 'i' + Date.now(),
+        trip_id: currentTrip.id,
+        day: Number(document.getElementById('item-day').value),
+        time: formatTime(document.getElementById('item-time').value),
+        title: document.getElementById('item-title').value.trim(),
+        location: document.getElementById('item-location').value.trim(),
+        notes: document.getElementById('item-notes').value.trim()
+      };
+
+      // 樂觀更新
+      const idx = allItemsCache.findIndex(i => String(i.id) === String(item.id));
+      if (idx >= 0) allItemsCache[idx] = item;
+      else allItemsCache.push(item);
+      saveTripsCache();
+      currentDay = item.day;
+      closeModal('item-modal');
+      renderDayTabs();
+      renderTimeline();
+      showToast('已儲存景點！背景同步中...', 'success');
+
+      try {
+        const res = await callApi({ action: 'saveItem', item });
+        if (!res.ok) {
+          showToast(res.error || '儲存失敗', 'error');
+          await loadTrips(true);
+        }
+      } catch (err) {
+        showToast('連線異常，雲端同步失敗', 'error');
+      }
+    }
+
+    async function deleteItem(itemId) {
+      allItemsCache = allItemsCache.filter(i => String(i.id) !== String(itemId));
+      saveTripsCache();
+      renderTimeline();
+      showToast('景點已刪除，背景同步中...', 'success');
+
+      const res = await callApi({ action: 'deleteItem', item_id: itemId });
+      if (!res.ok) {
+        showToast(res.error || '刪除失敗', 'error');
+        await loadTrips(true);
       }
     }
 
