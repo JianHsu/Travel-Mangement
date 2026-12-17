@@ -289,16 +289,23 @@
       </div>
 
       <div class="space-y-4 text-sm text-slate-600">
-        <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200">
-          <label class="block font-semibold text-slate-800 mb-1.5">Google Apps Script 網頁應用程式網址 (API URL)</label>
-          <div class="flex flex-col sm:flex-row gap-2">
-            <input type="url" id="api-url-input" placeholder="https://script.google.com/macros/s/.../exec"
-              class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none text-sm">
-            <button onclick="saveApiUrl()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2.5 rounded-xl shrink-0">
-              儲存並連線
-            </button>
+        <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3">
+          <div>
+            <label class="block font-semibold text-slate-800 mb-1.5">管理員密碼 (Admin PIN) *</label>
+            <input type="password" id="admin-pin-input" placeholder="請輸入管理員密碼以修改連線設定"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none text-sm">
           </div>
-          <div class="mt-2 flex items-center justify-between">
+          <div>
+            <label class="block font-semibold text-slate-800 mb-1.5">Google Apps Script 網頁應用程式網址 (API URL)</label>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input type="url" id="api-url-input" placeholder="https://script.google.com/macros/s/.../exec"
+                class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none text-sm">
+              <button onclick="saveApiUrl()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2.5 rounded-xl shrink-0">
+                儲存並連線
+              </button>
+            </div>
+          </div>
+          <div class="flex items-center justify-between pt-1">
             <p class="text-xs text-slate-500">留空則使用內建的 Demo 預覽模式。</p>
             <button onclick="clearApiUrl()" class="text-xs text-red-500 hover:underline">切回 Demo 模式</button>
           </div>
@@ -337,8 +344,37 @@
     // =========================================================================
     // 1. 狀態與預設 Demo 資料
     // =========================================================================
-    let API_URL = localStorage.getItem('tripsync_api_url') || '';
-    let currentUser = JSON.parse(localStorage.getItem('tripsync_user') || 'null');
+    // 安全讀寫 localStorage (避免在 iframe / 預覽環境 / 無痕模式拋出錯誤導致所有按鈕失效)
+    const memoryStorage = {};
+    function safeGetStorage(key) {
+      try {
+        return localStorage.getItem(key);
+      } catch (e) {
+        return memoryStorage[key] || null;
+      }
+    }
+    function safeSetStorage(key, value) {
+      try {
+        localStorage.setItem(key, value);
+      } catch (e) {
+        memoryStorage[key] = value;
+      }
+    }
+    function safeRemoveStorage(key) {
+      try {
+        localStorage.removeItem(key);
+      } catch (e) {
+        delete memoryStorage[key];
+      }
+    }
+
+    let API_URL = safeGetStorage('tripsync_api_url') || '';
+    let currentUser = null;
+    try {
+      currentUser = JSON.parse(safeGetStorage('tripsync_user') || 'null');
+    } catch (e) {
+      currentUser = null;
+    }
     let tripsData = [];
     let currentTrip = null;
     let currentDay = 1;
@@ -372,12 +408,14 @@
         { id: 'i2', trip_id: 't1', day: 1, time: '14:00', title: '淺草寺雷門', location: 'Senso-ji, Tokyo', notes: '仲見世通吃人形燒、求籤' },
         { id: 'i3', trip_id: 't1', day: 2, time: '09:30', title: '明治神宮散步', location: 'Meiji Jingu, Shibuya, Tokyo', notes: '從原宿站步行進入' },
         { id: 'i4', trip_id: 't1', day: 2, time: '17:00', title: 'SHIBUYA SKY 看夕陽', location: 'Shibuya Sky, Tokyo', notes: '預約券 QR Code 在 Alice 信箱' },
-        { id: 'i5', trip_id: 't2', day: 1, time: '12:00', title: '文章牛肉湯', location: '台南市安平區安平路300號', notes: '記得先抽號碼牌' },
-        { id: 'i6', trip_id: 't2', day: 1, time: '15:30', title: '奇美博物館', location: '奇美博物館', notes: '戶外園區拍照超美' }
+        { id: 'i5', trip_id: 't2', day: 1, time: '12:00', title: '文章牛肉湯', location: '台南市安平區安平路300號', notes: '記得先抽號碼牌' }
       ]
     };
 
-    // 後端 Apps Script 範本程式碼
+    // 管理員密碼 (修改 Google 試算表連線網址時使用)
+    const ADMIN_PIN = 'admin1234';
+
+    // Google Apps Script 後端程式碼範本
     const GAS_TEMPLATE = `function doPost(e) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const data = JSON.parse(e.postData.contents);
@@ -387,42 +425,51 @@
     const sheet = ss.getSheetByName(name);
     if (!sheet) return [];
     const values = sheet.getDataRange().getValues();
-    const headers = values.shift();
-    return values.map((row, idx) => {
+    if (values.length < 2) return [];
+    const headers = values[0].map(h => String(h).trim());
+    return values.slice(1).map((row, idx) => {
       const obj = { _row: idx + 2 };
       headers.forEach((h, i) => obj[h] = row[i]);
       return obj;
     });
   };
 
-  // 驗證使用者
+  // 驗證使用者 (統一轉小寫並去除空白，避免大小寫誤差)
   const users = getRows('Users');
-  const user = users.find(u => u.email === data.email && String(u.pin) === String(data.pin));
+  const reqEmail = String(data.email || '').trim().toLowerCase();
+  const reqPin = String(data.pin || '').trim();
+  const user = users.find(u => String(u.email).trim().toLowerCase() === reqEmail && String(u.pin).trim() === reqPin);
   if (!user) return jsonRes({ ok: false, error: '帳號或密碼錯誤' });
+  const userEmail = String(user.email).trim().toLowerCase();
 
   const tripsSheet = ss.getSheetByName('Trips');
   const itemsSheet = ss.getSheetByName('Items');
 
   if (action === 'login') {
-    return jsonRes({ ok: true, user: { email: user.email, name: user.name } });
+    return jsonRes({ ok: true, user: { email: userEmail, name: user.name } });
   }
 
   // 取得該使用者有權限的行程 (後端嚴格過濾)
   const allTrips = getRows('Trips');
   const myTrips = allTrips.filter(t => {
-    const list = String(t.members).split(',').map(s => s.trim().toLowerCase());
-    return t.owner === user.email || list.includes(user.email.toLowerCase());
+    const owner = String(t.owner || '').trim().toLowerCase();
+    const list = String(t.members || '').split(',').map(s => s.trim().toLowerCase());
+    return owner === userEmail || list.includes(userEmail);
   });
 
   if (action === 'getTrips') {
     const allItems = getRows('Items');
     const myTripIds = new Set(myTrips.map(t => String(t.id)));
-    const myItems = allItems.filter(i => myTripIds.has(String(i.trip_id)));
+    const myItems = allItems
+      .filter(i => myTripIds.has(String(i.trip_id)))
+      .map(({ _row, ...rest }) => rest); // 移除內部列號 _row，避免外洩
+
     return jsonRes({
       ok: true,
-      trips: myTrips.map(t => ({
+      trips: myTrips.map(({ _row, ...t }) => ({
         ...t,
-        members: String(t.members).split(',').map(s => s.trim()).filter(Boolean)
+        owner: String(t.owner || '').trim().toLowerCase(),
+        members: String(t.members || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean)
       })),
       items: myItems
     });
@@ -430,20 +477,30 @@
 
   if (action === 'saveTrip') {
     const t = data.trip;
-    const membersStr = Array.isArray(t.members) ? t.members.join(',') : t.members;
+    const rawMembers = Array.isArray(t.members) ? t.members : String(t.members || '').split(',');
+    const cleanMembers = [...new Set(rawMembers.map(s => String(s).trim().toLowerCase()).filter(Boolean))];
     const existing = allTrips.find(x => String(x.id) === String(t.id));
+
     if (existing) {
       if (!myTrips.some(x => String(x.id) === String(t.id))) return jsonRes({ ok: false, error: '無權限修改此行程' });
-      tripsSheet.getRange(existing._row, 1, 1, 6).setValues([[t.id, t.title, t.start_date, t.end_date, existing.owner, membersStr]]);
+      const owner = String(existing.owner || '').trim().toLowerCase();
+      // 安全修補：只有建立者 (owner) 可以修改成員權限名單，避免被其他參與者踢出
+      const finalMembersStr = (owner === userEmail)
+        ? [...new Set([...cleanMembers, owner])].join(',')
+        : String(existing.members || '');
+      tripsSheet.getRange(existing._row, 1, 1, 6).setValues([[t.id, t.title, t.start_date, t.end_date, owner, finalMembersStr]]);
     } else {
-      tripsSheet.appendRow([t.id, t.title, t.start_date, t.end_date, user.email, membersStr]);
+      const finalMembersStr = [...new Set([...cleanMembers, userEmail])].join(',');
+      tripsSheet.appendRow([t.id, t.title, t.start_date, t.end_date, userEmail, finalMembersStr]);
     }
     return jsonRes({ ok: true });
   }
 
   if (action === 'deleteTrip') {
     const target = myTrips.find(x => String(x.id) === String(data.trip_id));
-    if (!target || target.owner !== user.email) return jsonRes({ ok: false, error: '僅建立者可刪除行程' });
+    if (!target || String(target.owner).trim().toLowerCase() !== userEmail) {
+      return jsonRes({ ok: false, error: '僅建立者可刪除行程' });
+    }
     tripsSheet.deleteRow(target._row);
     return jsonRes({ ok: true });
   }
@@ -454,7 +511,11 @@
     const allItems = getRows('Items');
     const existing = allItems.find(x => String(x.id) === String(it.id));
     if (existing) {
-      itemsSheet.getRange(existing._row, 1, 1, 7).setValues([[it.id, it.trip_id, it.day, it.time, it.title, it.location, it.notes]]);
+      // 安全修補：確認「原本的景點」也屬於該使用者有權限的行程，防止跨行程 ID 覆寫
+      if (!myTrips.some(x => String(x.id) === String(existing.trip_id))) {
+        return jsonRes({ ok: false, error: '無權限修改此景點' });
+      }
+      itemsSheet.getRange(existing._row, 1, 1, 7).setValues([[it.id, existing.trip_id, it.day, it.time, it.title, it.location, it.notes]]);
     } else {
       itemsSheet.appendRow([it.id, it.trip_id, it.day, it.time, it.title, it.location, it.notes]);
     }
@@ -599,7 +660,7 @@ function jsonRes(obj) {
           showToast(res.error || '登入失敗', 'error');
         } else {
           currentUser = { email: res.user.email, name: res.user.name, pin };
-          localStorage.setItem('tripsync_user', JSON.stringify(currentUser));
+          safeSetStorage('tripsync_user', JSON.stringify(currentUser));
           showToast(`歡迎回來，${currentUser.name}！`, 'success');
           showAppView();
           loadTrips();
@@ -613,7 +674,7 @@ function jsonRes(obj) {
     }
 
     function logout() {
-      localStorage.removeItem('tripsync_user');
+      safeRemoveStorage('tripsync_user');
       currentUser = null;
       currentTrip = null;
       showLoginView();
@@ -902,21 +963,32 @@ function jsonRes(obj) {
 
     // 設定 Modal
     function openSetupModal() {
+      document.getElementById('admin-pin-input').value = '';
       document.getElementById('setup-modal').classList.remove('hidden');
     }
     function closeModal(id) {
       document.getElementById(id).classList.add('hidden');
     }
     function saveApiUrl() {
+      const adminPin = document.getElementById('admin-pin-input').value.trim();
+      if (adminPin !== ADMIN_PIN) {
+        showToast('請先輸入正確的管理員密碼才能修改連線設定', 'error');
+        return;
+      }
       const val = document.getElementById('api-url-input').value.trim();
       API_URL = val;
-      localStorage.setItem('tripsync_api_url', val);
+      safeSetStorage('tripsync_api_url', val);
       updateModeBadge();
       closeModal('setup-modal');
       showToast(val ? '已儲存 Google 試算表網址，請重新登入' : '已切回 Demo 模式', 'success');
       logout();
     }
     function clearApiUrl() {
+      const adminPin = document.getElementById('admin-pin-input').value.trim();
+      if (adminPin !== ADMIN_PIN) {
+        showToast('請先輸入正確的管理員密碼才能切回 Demo 模式', 'error');
+        return;
+      }
       document.getElementById('api-url-input').value = '';
       saveApiUrl();
     }
