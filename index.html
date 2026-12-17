@@ -46,7 +46,7 @@
         <div>
           <div class="flex items-center gap-1.5">
             <h1 class="font-bold text-slate-900 text-base leading-tight">TripSync</h1>
-            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v1.4.0</span>
+            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v1.5.1</span>
           </div>
           <p id="mode-badge" class="text-[11px] font-medium text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded inline-block">Demo 預覽模式</p>
         </div>
@@ -171,11 +171,69 @@
         </div>
       </div>
 
-      <!-- 天數切換標籤列 -->
+      <!-- 天數切換標籤列 + 新增景點按鈕 -->
       <div class="flex items-center justify-between gap-2">
         <div id="day-tabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
           <!-- 由 JS 動態產生 -->
-      <!-- Modal: 新增 / 編輯 單一景點 -->
+        </div>
+        <button onclick="openItemModal()"
+          class="bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl shadow-sm transition flex items-center gap-1.5 shrink-0">
+          <i class="fa-solid fa-plus"></i>
+          <span>新增景點</span>
+        </button>
+      </div>
+
+      <!-- 時間軸 / 備選清單內容 -->
+      <div id="items-timeline" class="space-y-3">
+        <!-- 由 JS 動態產生 -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal: 新增 / 編輯 旅遊行程 (含權限設定) -->
+  <div id="trip-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-5">
+        <h3 id="trip-modal-title" class="text-lg font-bold text-slate-900">新增旅遊行程</h3>
+        <button onclick="closeModal('trip-modal')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <form onsubmit="saveTrip(event)" class="space-y-4">
+        <input type="hidden" id="trip-id">
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">行程標題 *</label>
+          <input type="text" id="trip-title" required placeholder="例如：東京五天四夜自由行"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">出發日期 *</label>
+            <input type="date" id="trip-start" required
+              class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">結束日期 *</label>
+            <input type="date" id="trip-end" required
+              class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+          </div>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">授權參與者 Email (用逗號分隔)</label>
+          <textarea id="trip-members" rows="2" placeholder="alice@example.com, bob@example.com"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm"></textarea>
+          <p class="text-[11px] text-slate-400 mt-1">只有在名單內的 Email 才能檢視與編輯此行程。建立者本人會自動加入。</p>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('trip-modal')" class="px-5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">取消</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm">儲存行程</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: 新增 / 編輯 單一景點 / 備選清單 -->
   <div id="item-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-5">
@@ -235,52 +293,6 @@
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closeModal('item-modal')" class="px-5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">取消</button>
           <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm">儲存</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Modal: 新增 / 編輯 單一景點 -->
-  <div id="item-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
-      <div class="flex items-center justify-between mb-5">
-        <h3 id="item-modal-title" class="text-lg font-bold text-slate-900">新增行程景點</h3>
-        <button onclick="closeModal('item-modal')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
-      </div>
-      <form onsubmit="saveItem(event)" class="space-y-4">
-        <input type="hidden" id="item-id">
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1">第幾天 *</label>
-            <input type="number" id="item-day" min="1" max="30" required value="1"
-              class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none">
-          </div>
-          <div>
-            <label class="block text-sm font-medium text-slate-700 mb-1">時間 *</label>
-            <input type="time" id="item-time" required value="10:00"
-              class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none">
-          </div>
-        </div>
-        <div>
-          <label class="block text-sm font-medium text-slate-700 mb-1">景點 / 活動名稱 *</label>
-          <input type="text" id="item-title" required placeholder="例如：淺草寺雷門"
-            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none">
-        </div>
-        <div>
-          <label class="block text-sm font-medium text-slate-700 mb-1">地點名稱 / 地址 (供 Google Map 導航)</label>
-          <input type="text" id="item-location" placeholder="例如：Senso-ji, Tokyo 或 貼上 Google Map 網址"
-            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none">
-        </div>
-        <div>
-          <label class="block text-sm font-medium text-slate-700 mb-1">備註 / 交通資訊</label>
-          <textarea id="item-notes" rows="2" placeholder="例如：已購票、從上野搭銀座線 5 分鐘..."
-            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm"></textarea>
-        </div>
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeModal('item-modal')" class="px-5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">取消</button>
-          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm">儲存景點</button>
         </div>
       </form>
     </div>
@@ -352,9 +364,11 @@
     // =========================================================================
     // 1. 狀態與預設 Demo 資料
     // =========================================================================
-    const APP_VERSION = 'v1.5.0';
+    const APP_VERSION = 'v1.5.1';
     const BACKLOG_CATEGORIES = ['全部', '美食', '景點', '購物', '住宿', '交通', '其他'];
     let currentBacklogCategory = '全部';
+    const memoryStorage = {};
+
     function safeGetStorage(key) {
       try {
         return localStorage.getItem(key);
@@ -871,6 +885,76 @@ function jsonRes(obj) {
       }).join('');
     }
 
+    // 行程新增 / 編輯 / 刪除
+    function openTripModal(trip = null) {
+      document.getElementById('trip-modal-title').textContent = trip ? '行程設定與權限管理' : '新增旅遊行程';
+      document.getElementById('trip-id').value = trip ? trip.id : '';
+      document.getElementById('trip-title').value = trip ? trip.title : '';
+      document.getElementById('trip-start').value = trip ? formatDate(trip.start_date) : '';
+      document.getElementById('trip-end').value = trip ? formatDate(trip.end_date) : '';
+      document.getElementById('trip-members').value = trip ? (trip.members || []).join(', ') : currentUser.email;
+      document.getElementById('trip-modal').classList.remove('hidden');
+    }
+
+    async function saveTrip(e) {
+      e.preventDefault();
+      const id = document.getElementById('trip-id').value || 't' + Date.now();
+      const title = document.getElementById('trip-title').value.trim();
+      const start_date = formatDate(document.getElementById('trip-start').value);
+      const end_date = formatDate(document.getElementById('trip-end').value);
+      const rawMembers = document.getElementById('trip-members').value.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+      const members = [...new Set([...rawMembers, currentUser.email])];
+
+      const existing = tripsData.find(t => String(t.id) === String(id));
+      const trip = {
+        id,
+        title,
+        start_date,
+        end_date,
+        owner: existing ? existing.owner : currentUser.email,
+        members
+      };
+
+      // 樂觀更新
+      const idx = tripsData.findIndex(t => String(t.id) === String(id));
+      if (idx >= 0) tripsData[idx] = trip;
+      else tripsData.push(trip);
+      saveTripsCache();
+      closeModal('trip-modal');
+      renderTrips();
+      if (currentTrip && String(currentTrip.id) === String(id)) {
+        openTripDetail(trip);
+      }
+      showToast('已儲存行程！背景同步中...', 'success');
+
+      try {
+        const res = await callApi({ action: 'saveTrip', trip });
+        if (!res.ok) {
+          showToast(res.error || '儲存行程失敗', 'error');
+          await loadTrips(true);
+        }
+      } catch (err) {
+        showToast('連線異常，雲端同步失敗', 'error');
+      }
+    }
+
+    async function deleteCurrentTrip() {
+      if (!currentTrip) return;
+      const targetId = currentTrip.id;
+      tripsData = tripsData.filter(t => String(t.id) !== String(targetId));
+      allItemsCache = allItemsCache.filter(i => String(i.trip_id) !== String(targetId));
+      saveTripsCache();
+      goHome();
+      renderTrips();
+      showToast('行程已刪除，背景同步中...', 'success');
+
+      const res = await callApi({ action: 'deleteTrip', trip_id: targetId });
+      if (!res.ok) {
+        showToast(res.error || '刪除行程失敗', 'error');
+        await loadTrips(true);
+      }
+    }
+
     // =========================================================================
     // 6. 行程詳細頁 & Google Map 導航
     // =========================================================================
@@ -1248,7 +1332,7 @@ function jsonRes(obj) {
   </script>
   <!-- 頁尾版本號 -->
   <footer class="w-full max-w-3xl mx-auto px-4 py-6 text-center text-xs text-slate-400">
-    TripSync · 版本 <span id="app-version-footer">v1.5.0</span>
+    TripSync · 版本 <span id="app-version-footer">v1.5.1</span>
   </footer>
 </body>
 </html>
