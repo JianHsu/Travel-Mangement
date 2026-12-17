@@ -44,7 +44,10 @@
           <i class="fa-solid fa-map-location-dot text-lg"></i>
         </div>
         <div>
-          <h1 class="font-bold text-slate-900 text-base leading-tight">TripSync</h1>
+          <div class="flex items-center gap-1.5">
+            <h1 class="font-bold text-slate-900 text-base leading-tight">TripSync</h1>
+            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v1.2.0</span>
+          </div>
           <p id="mode-badge" class="text-[11px] font-medium text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded inline-block">Demo 預覽模式</p>
         </div>
       </div>
@@ -187,6 +190,11 @@
     </section>
 
   </main>
+
+  <!-- 頁尾版本資訊 -->
+  <footer class="py-4 text-center text-xs text-slate-400">
+    TripSync &middot; 版本 <span id="app-version-footer">v1.2.0</span>
+  </footer>
 
   <!-- Modal: 新增 / 編輯 行程與權限管理 -->
   <div id="trip-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
@@ -344,6 +352,7 @@
     // =========================================================================
     // 1. 狀態與預設 Demo 資料
     // =========================================================================
+    const APP_VERSION = 'v1.2.0';
     // 安全讀寫 localStorage (避免在 iframe / 預覽環境 / 無痕模式拋出錯誤導致所有按鈕失效)
     const memoryStorage = {};
     function safeGetStorage(key) {
@@ -540,6 +549,8 @@ function jsonRes(obj) {
     // =========================================================================
     // 2. 初始化
     // =========================================================================
+    document.getElementById('app-version-badge').textContent = APP_VERSION;
+    document.getElementById('app-version-footer').textContent = APP_VERSION;
     document.getElementById('gas-code').value = GAS_TEMPLATE;
     document.getElementById('api-url-input').value = API_URL;
     updateModeBadge();
