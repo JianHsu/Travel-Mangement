@@ -46,7 +46,7 @@
         <div>
           <div class="flex items-center gap-1.5">
             <h1 class="font-bold text-slate-900 text-base leading-tight">TripSync</h1>
-            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v1.5.1</span>
+            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v1.6.0</span>
           </div>
           <p id="mode-badge" class="text-[11px] font-medium text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded inline-block">Demo 預覽模式</p>
         </div>
@@ -250,6 +250,7 @@
             <select id="item-day" onchange="toggleItemModalFields()"
               class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none bg-white text-sm">
               <option value="0">備選清單 (尚未排日)</option>
+              <option value="-1">重要資訊 (機票/天氣等)</option>
             </select>
           </div>
           <div id="item-time-group">
@@ -269,25 +270,33 @@
               <option value="其他">其他</option>
             </select>
           </div>
+          <div id="item-info-category-group" class="hidden">
+            <label class="block text-sm font-medium text-slate-700 mb-1">資訊分類</label>
+            <select id="item-info-category"
+              class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none bg-white text-sm">
+              <option value="機票">機票</option>
+              <option value="天氣">天氣</option>
+              <option value="住宿">住宿</option>
+              <option value="交通">交通</option>
+              <option value="保險">保險</option>
+              <option value="緊急聯絡">緊急聯絡</option>
+              <option value="其他">其他</option>
+            </select>
+          </div>
         </div>
         <div>
-          <label class="block text-sm font-medium text-slate-700 mb-1">景點 / 活動名稱 <span class="text-xs text-slate-400 font-normal">(若已貼 Google Map 連結可留空)</span></label>
-          <input type="text" id="item-title" placeholder="例如：淺草寺雷門"
+          <label class="block text-sm font-medium text-slate-700 mb-1">標題 / 名稱 <span class="text-xs text-slate-400 font-normal">(若已貼連結可留空)</span></label>
+          <input type="text" id="item-title" placeholder="例如：淺草寺雷門 或 去程機票 CI100"
             class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none">
         </div>
         <div>
-          <label class="block text-sm font-medium text-slate-700 mb-1">地點名稱 / Google Map 連結</label>
-          <input type="text" id="item-location" placeholder="貼上 Google Map 網址，或輸入地點/地址"
+          <label class="block text-sm font-medium text-slate-700 mb-1">地點名稱 / 相關連結</label>
+          <input type="text" id="item-location" placeholder="貼上 Google Map 或天氣/航班網址，或輸入地點"
             class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none">
         </div>
         <div>
-          <label class="block text-sm font-medium text-slate-700 mb-1"><i class="fa-solid fa-star text-amber-400 mr-1"></i>評論摘要 <span class="text-xs text-slate-400 font-normal">(選填，記錄評價重點)</span></label>
-          <textarea id="item-review" rows="2" placeholder="例如：4.6★｜牛肉湯鮮甜、建議平日 10 點前到免排隊..."
-            class="w-full px-4 py-2.5 rounded-xl border border-amber-200 bg-amber-50/40 focus:ring-2 focus:ring-amber-400 outline-none text-sm"></textarea>
-        </div>
-        <div>
-          <label class="block text-sm font-medium text-slate-700 mb-1">備註 / 交通資訊</label>
-          <textarea id="item-notes" rows="2" placeholder="例如：已購票、從上野搭銀座線 5 分鐘..."
+          <label class="block text-sm font-medium text-slate-700 mb-1">備註 / 詳細內容</label>
+          <textarea id="item-notes" rows="3" placeholder="例如：訂位代號 ABC123、航廈資訊、天氣提醒..."
             class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm"></textarea>
         </div>
         <div class="flex justify-end gap-2 pt-2">
@@ -364,9 +373,11 @@
     // =========================================================================
     // 1. 狀態與預設 Demo 資料
     // =========================================================================
-    const APP_VERSION = 'v1.5.1';
+    const APP_VERSION = 'v1.6.0';
     const BACKLOG_CATEGORIES = ['全部', '美食', '景點', '購物', '住宿', '交通', '其他'];
+    const INFO_CATEGORIES = ['全部', '機票', '天氣', '住宿', '交通', '保險', '緊急聯絡', '其他'];
     let currentBacklogCategory = '全部';
+    let currentInfoCategory = '全部';
     const memoryStorage = {};
 
     function safeGetStorage(key) {
@@ -432,8 +443,10 @@
         { id: 'i3', trip_id: 't1', day: 2, time: '09:30', title: '明治神宮散步', location: 'Meiji Jingu, Shibuya, Tokyo', notes: '從原宿站步行進入' },
         { id: 'i4', trip_id: 't1', day: 2, time: '17:00', title: 'SHIBUYA SKY 看夕陽', location: 'Shibuya Sky, Tokyo', notes: '預約券 QR Code 在 Alice 信箱' },
         { id: 'i5', trip_id: 't2', day: 1, time: '12:00', title: '文章牛肉湯', location: '台南市安平區安平路300號', notes: '記得先抽號碼牌' },
-        { id: 'i6', trip_id: 't1', day: 0, time: '00:00', title: '一蘭拉麵 澀谷店', location: 'https://maps.google.com/?q=Ichiran+Shibuya', notes: '[分類:美食] [評論:4.4★ 深夜排隊名店，建議離峰時段前往] 備用晚餐選擇' },
-        { id: 'i7', trip_id: 't1', day: 0, time: '00:00', title: '唐吉訶德 驚安殿堂', location: 'Mega Don Quijote Shibuya', notes: '[分類:購物] [評論:4.2★ 24小時營業，藥妝零食一站買齊] 記得帶護照退稅' }
+        { id: 'i6', trip_id: 't1', day: 0, time: '00:00', title: '一蘭拉麵 澀谷店', location: 'https://maps.google.com/?q=Ichiran+Shibuya', notes: '[分類:美食] 備用晚餐選擇' },
+        { id: 'i7', trip_id: 't1', day: 0, time: '00:00', title: '唐吉訶德 驚安殿堂', location: 'Mega Don Quijote Shibuya', notes: '[分類:購物] 記得帶護照退稅' },
+        { id: 'i8', trip_id: 't1', day: -1, time: '00:00', title: '去程機票 CI100 (TPE → NRT)', location: '', notes: '[分類:機票] 08:55 桃園二航廈起飛，13:15 抵達成田，訂位代號：XYZ789' },
+        { id: 'i9', trip_id: 't1', day: -1, time: '00:00', title: '東京 10 月天氣提醒', location: 'https://tenki.jp/', notes: '[分類:天氣] 氣溫約 14°C ~ 22°C，早晚偏涼建議攜帶薄外套' }
       ]
     };
 
@@ -1000,6 +1013,14 @@ function jsonRes(obj) {
         <span>備選清單</span>
         ${backlogCount > 0 ? `<span class="text-[11px] px-1.5 py-0.2 rounded-full ${isBacklogActive ? 'bg-white/25 text-white' : 'bg-amber-200/70 text-amber-800'}">${backlogCount}</span>` : ''}
       </button>`;
+      const infoCount = allItemsCache.filter(i => String(i.trip_id) === String(currentTrip.id) && Number(i.day) === -1).length;
+      const isInfoActive = Number(currentDay) === -1;
+      html += `<button onclick="selectDay(-1)"
+        class="px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5 ${isInfoActive ? 'bg-indigo-600 text-white shadow-sm' : 'bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100'}">
+        <i class="fa-solid fa-circle-info text-xs"></i>
+        <span>重要資訊</span>
+        ${infoCount > 0 ? `<span class="text-[11px] px-1.5 py-0.2 rounded-full ${isInfoActive ? 'bg-white/25 text-white' : 'bg-indigo-200/70 text-indigo-800'}">${infoCount}</span>` : ''}
+      </button>`;
       tabs.innerHTML = html;
     }
 
@@ -1014,28 +1035,26 @@ function jsonRes(obj) {
       renderTimeline();
     }
 
-    // 解析備註中的 [分類:xxx] 與 [評論:xxx] 標籤（相容既有試算表欄位，無須更動後端）
+    function selectInfoCategory(cat) {
+      currentInfoCategory = cat;
+      renderTimeline();
+    }
+
+    // 解析備註中的 [分類:xxx] 標籤（相容既有試算表欄位，無須更動後端）
     function parseItemMeta(notes) {
       let text = String(notes || '');
       let category = '其他';
-      let review = '';
       const catMatch = text.match(/\[分類:([^\]]+)\]/);
       if (catMatch) {
         category = catMatch[1].trim();
         text = text.replace(catMatch[0], '');
       }
-      const revMatch = text.match(/\[評論:([\s\S]*?)\]/);
-      if (revMatch) {
-        review = revMatch[1].trim();
-        text = text.replace(revMatch[0], '');
-      }
-      return { category, review, cleanNotes: text.trim() };
+      return { category, cleanNotes: text.trim() };
     }
 
-    function buildItemNotes(day, category, review, cleanNotes) {
+    function buildItemNotes(day, category, cleanNotes) {
       const parts = [];
-      if (Number(day) === 0 && category) parts.push(`[分類:${category}]`);
-      if (review) parts.push(`[評論:${review.replace(/\]/g, '）')}]`);
+      if ((Number(day) === 0 || Number(day) === -1) && category) parts.push(`[分類:${category}]`);
       if (cleanNotes) parts.push(cleanNotes);
       return parts.join(' ');
     }
@@ -1057,6 +1076,7 @@ function jsonRes(obj) {
     function renderTimeline() {
       const container = document.getElementById('items-timeline');
       const isBacklog = Number(currentDay) === 0;
+      const isInfo = Number(currentDay) === -1;
       let items = allItemsCache
         .filter(i => String(i.trip_id) === String(currentTrip.id) && Number(i.day) === Number(currentDay));
 
@@ -1075,6 +1095,20 @@ function jsonRes(obj) {
         if (currentBacklogCategory !== '全部') {
           items = items.filter(i => parseItemMeta(i.notes).category === currentBacklogCategory);
         }
+      } else if (isInfo) {
+        categoryBarHtml = `
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+            ${INFO_CATEGORIES.map(cat => {
+              const active = currentInfoCategory === cat;
+              return `<button onclick="selectInfoCategory('${cat}')"
+                class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${active ? 'bg-indigo-700 text-white' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'}">
+                ${cat}
+              </button>`;
+            }).join('')}
+          </div>`;
+        if (currentInfoCategory !== '全部') {
+          items = items.filter(i => parseItemMeta(i.notes).category === currentInfoCategory);
+        }
       } else {
         items.sort((a, b) => String(a.time).localeCompare(String(b.time)));
       }
@@ -1085,6 +1119,8 @@ function jsonRes(obj) {
             <p class="text-sm text-slate-500">
               ${isBacklog
                 ? (currentBacklogCategory === '全部' ? '備選清單目前是空的，點擊右上方「新增景點」存入想去的地點或 Google Map 連結！' : `「${currentBacklogCategory}」分類下暫無備選項目。`)
+                : isInfo
+                ? (currentInfoCategory === '全部' ? '目前尚未新增重要資訊，點擊右上方按鈕加入機票、天氣、住宿或緊急聯絡資訊！' : `「${currentInfoCategory}」分類下暫無資訊。`)
                 : `Day ${currentDay} 尚未安排景點，點擊右上角「新增景點」開始規劃！`}
             </p>
           </div>`;
@@ -1094,16 +1130,19 @@ function jsonRes(obj) {
       const cardsHtml = items.map(item => {
         const loc = (item.location || '').trim();
         const displayTime = formatTime(item.time);
-        const { category, review, cleanNotes } = parseItemMeta(item.notes);
+        const { category, cleanNotes } = parseItemMeta(item.notes);
+        const isUrl = loc.startsWith('http');
         const mapUrl = loc
-          ? (loc.startsWith('http') ? loc : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(loc)}`)
+          ? (isUrl ? loc : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(loc)}`)
           : '';
 
         return `
           <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex gap-4">
-            <div class="flex flex-col items-center shrink-0 ${isBacklog ? 'w-16' : 'w-14'}">
+            <div class="flex flex-col items-center shrink-0 ${(isBacklog || isInfo) ? 'w-16' : 'w-14'}">
               ${isBacklog
                 ? `<span class="text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg">${escapeHtml(category)}</span>`
+                : isInfo
+                ? `<span class="text-xs font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2.5 py-1 rounded-lg whitespace-nowrap">${escapeHtml(category)}</span>`
                 : `<span class="text-sm font-bold text-blue-600 bg-blue-50 px-2 py-1 rounded-lg">${escapeHtml(displayTime)}</span>
                    <div class="w-0.5 flex-1 bg-slate-100 mt-2"></div>`
               }
@@ -1121,20 +1160,15 @@ function jsonRes(obj) {
                   </button>
                 </div>
               </div>
-              ${review ? `
-              <div class="mt-2 bg-amber-50/70 border border-amber-100 rounded-xl px-3 py-2 text-xs text-amber-900 flex items-start gap-1.5">
-                <i class="fa-solid fa-star text-amber-400 mt-0.5 shrink-0"></i>
-                <span class="whitespace-pre-line">${escapeHtml(review)}</span>
-              </div>` : ''}
               ${cleanNotes ? `<p class="text-sm text-slate-600 mt-1.5 whitespace-pre-line">${escapeHtml(cleanNotes)}</p>` : ''}
               ${loc ? `
               <div class="mt-3 flex items-center gap-2 flex-wrap">
                 <a href="${mapUrl}" target="_blank" rel="noopener"
                   class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-xl transition">
-                  <i class="fa-solid fa-location-arrow"></i>
-                  <span>開啟 Google Map 導航</span>
+                  <i class="fa-solid ${isInfo && isUrl ? 'fa-arrow-up-right-from-square' : 'fa-location-arrow'}"></i>
+                  <span>${isInfo && isUrl ? '開啟相關連結' : '開啟 Google Map 導航'}</span>
                 </a>
-                ${!loc.startsWith('http') ? `<span class="text-xs text-slate-400 truncate max-w-[200px]">${escapeHtml(loc)}</span>` : ''}
+                ${!isUrl ? `<span class="text-xs text-slate-400 truncate max-w-[200px]">${escapeHtml(loc)}</span>` : ''}
               </div>` : ''}
             </div>
           </div>`;
@@ -1148,9 +1182,12 @@ function jsonRes(obj) {
     }
 
     function toggleItemModalFields() {
-      const isBacklog = Number(document.getElementById('item-day').value) === 0;
-      document.getElementById('item-time-group').classList.toggle('hidden', isBacklog);
+      const d = Number(document.getElementById('item-day').value);
+      const isBacklog = d === 0;
+      const isInfo = d === -1;
+      document.getElementById('item-time-group').classList.toggle('hidden', isBacklog || isInfo);
       document.getElementById('item-category-group').classList.toggle('hidden', !isBacklog);
+      document.getElementById('item-info-category-group').classList.toggle('hidden', !isInfo);
     }
 
     function openItemModal(item = null, forceDay = null) {
@@ -1158,25 +1195,27 @@ function jsonRes(obj) {
       const start = new Date(formatDate(currentTrip.start_date));
       const end = new Date(formatDate(currentTrip.end_date));
       const totalDays = Math.max(1, Math.min(30, Math.round((end - start) / 86400000) + 1));
-      let opts = '<option value="0">備選清單 (尚未排日)</option>';
+      let opts = '<option value="0">備選清單 (尚未排日)</option><option value="-1">重要資訊 (機票/天氣等)</option>';
       for (let d = 1; d <= totalDays; d++) {
         opts += `<option value="${d}">Day ${d}</option>`;
       }
       daySelect.innerHTML = opts;
 
       const targetDay = forceDay !== null ? forceDay : (item ? Number(item.day) : Number(currentDay));
-      const { category, review, cleanNotes } = item ? parseItemMeta(item.notes) : { category: '美食', review: '', cleanNotes: '' };
+      const { category, cleanNotes } = item ? parseItemMeta(item.notes) : { category: '', cleanNotes: '' };
 
       document.getElementById('item-modal-title').textContent = forceDay !== null
         ? '將備選加入行程'
-        : (item ? '編輯景點 / 備選' : (Number(currentDay) === 0 ? '新增備選景點' : '新增行程景點'));
+        : (item
+          ? (targetDay === -1 ? '編輯重要資訊' : '編輯景點 / 備選')
+          : (targetDay === 0 ? '新增備選景點' : (targetDay === -1 ? '新增重要資訊' : '新增行程景點')));
       document.getElementById('item-id').value = item ? item.id : '';
       daySelect.value = String(targetDay);
       document.getElementById('item-time').value = item && formatTime(item.time) ? formatTime(item.time) : '10:00';
-      document.getElementById('item-category').value = category || '美食';
+      document.getElementById('item-category').value = (targetDay === 0 && category) ? category : '美食';
+      document.getElementById('item-info-category').value = (targetDay === -1 && category) ? category : '機票';
       document.getElementById('item-title').value = item ? item.title : '';
       document.getElementById('item-location').value = item ? (item.location || '') : '';
-      document.getElementById('item-review').value = review;
       document.getElementById('item-notes').value = cleanNotes;
       toggleItemModalFields();
       document.getElementById('item-modal').classList.remove('hidden');
@@ -1189,23 +1228,24 @@ function jsonRes(obj) {
       let title = document.getElementById('item-title').value.trim();
 
       if (!title && !location) {
-        showToast('請至少填寫「景點名稱」或貼上「Google Map 連結」', 'error');
+        showToast('請至少填寫「標題 / 名稱」或貼上「連結」', 'error');
         return;
       }
       if (!title) {
         title = deriveTitleFromLocation(location);
       }
 
-      const category = document.getElementById('item-category').value;
-      const review = document.getElementById('item-review').value.trim();
+      const category = day === -1
+        ? document.getElementById('item-info-category').value
+        : document.getElementById('item-category').value;
       const cleanNotes = document.getElementById('item-notes').value.trim();
-      const combinedNotes = buildItemNotes(day, category, review, cleanNotes);
+      const combinedNotes = buildItemNotes(day, category, cleanNotes);
 
       const item = {
         id: document.getElementById('item-id').value || 'i' + Date.now(),
         trip_id: currentTrip.id,
         day,
-        time: day === 0 ? '00:00' : formatTime(document.getElementById('item-time').value || '10:00'),
+        time: (day === 0 || day === -1) ? '00:00' : formatTime(document.getElementById('item-time').value || '10:00'),
         title,
         location,
         notes: combinedNotes
@@ -1220,28 +1260,7 @@ function jsonRes(obj) {
       closeModal('item-modal');
       renderDayTabs();
       renderTimeline();
-      showToast(day === 0 ? '已加入備選清單！背景同步中...' : '已儲存景點！背景同步中...', 'success');
-
-      try {
-        const res = await callApi({ action: 'saveItem', item });
-        if (!res.ok) {
-          showToast(res.error || '儲存失敗', 'error');
-          await loadTrips(true);
-        }
-      } catch (err) {
-        showToast('連線異常，雲端同步失敗', 'error');
-      }
-    }
-
-    async function deleteItem(itemId) {
-      allItemsCache = allItemsCache.filter(i => String(i.id) !== String(itemId));
-      saveTripsCache();
-      renderTimeline();
-      showToast('景點已刪除，背景同步中...', 'success');
-
-      const res = await callApi({ action: 'deleteItem', item_id: itemId });
-      if (!res.ok) {
-        showToast(res.error || '刪除失敗', 'error');
+      showToast(day === 0 ? '已加入備選清單！背景同步中...' : (day === -1 ? '已儲存重要資訊！背景同步中...' : '已儲存景點！背景同步中...'), 'success');
         await loadTrips(true);
       }
     }
@@ -1332,7 +1351,7 @@ function jsonRes(obj) {
   </script>
   <!-- 頁尾版本號 -->
   <footer class="w-full max-w-3xl mx-auto px-4 py-6 text-center text-xs text-slate-400">
-    TripSync · 版本 <span id="app-version-footer">v1.5.1</span>
+    TripSync · 版本 <span id="app-version-footer">v1.6.0</span>
   </footer>
 </body>
 </html>
