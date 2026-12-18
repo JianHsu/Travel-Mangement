@@ -42,7 +42,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="font-bold text-slate-900 text-base leading-tight">TripSync</h1>
-            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v2.3.1</span>
+            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v2.4.0</span>
           </div>
           <p id="mode-badge" class="text-[11px] font-medium text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded inline-block truncate max-w-[160px] sm:max-w-none">尚未連線後端</p>
         </div>
@@ -58,7 +58,7 @@
         <button type="button" onclick="openUsersModal()" id="admin-users-btn" class="hidden px-2.5 py-2 text-xs font-semibold text-purple-700 bg-purple-50 hover:bg-purple-100 rounded-xl transition flex items-center gap-1.5" title="管理員帳號後台">
           <i class="fa-solid fa-user-shield text-sm"></i>
           <span class="hidden sm:inline">帳號管理</span>
-          <span id="pending-users-badge" class="hidden px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-rose-500 text-white">0</span>
+          <span id="pending-users-badge" class="hidden px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500 text-white leading-none">0</span>
         </button>
         <div id="user-menu" class="hidden flex items-center gap-1.5 pl-1.5 border-l border-slate-200">
           <div id="user-avatar" class="w-8 h-8 rounded-full bg-blue-100 text-blue-700 font-bold text-xs flex items-center justify-center shrink-0">U</div>
@@ -535,65 +535,134 @@
     </div>
   </div>
 
+  <!-- Modal: 景點間自選路線規劃 -->
+  <div id="route-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-slate-900"><i class="fa-solid fa-route text-blue-600 mr-2"></i>景點路線規劃</h3>
+        <button type="button" onclick="closeModal('route-modal')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3">
+        <!-- 起點 -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1"><i class="fa-regular fa-circle-dot text-emerald-500 mr-1"></i>起點</label>
+          <select id="route-origin" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm outline-none focus:ring-2 focus:ring-blue-500"></select>
+        </div>
+
+        <!-- 互換按鈕 -->
+        <div class="flex justify-center -my-1.5">
+          <button type="button" onclick="swapRoutePoints()" class="px-3 py-1 rounded-full bg-slate-100 hover:bg-blue-50 text-slate-500 hover:text-blue-600 text-xs font-medium transition flex items-center gap-1" title="起終點互換">
+            <i class="fa-solid fa-up-down text-[10px]"></i> 互換起終點
+          </button>
+        </div>
+
+        <!-- 終點 -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1"><i class="fa-solid fa-location-dot text-rose-500 mr-1"></i>終點</label>
+          <select id="route-dest" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm outline-none focus:ring-2 focus:ring-blue-500"></select>
+        </div>
+
+        <!-- 交通方式 -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">交通方式</label>
+          <div id="route-mode-group" class="grid grid-cols-4 gap-2">
+            <button type="button" data-mode="transit" onclick="selectRouteMode('transit')"
+              class="route-mode-btn py-2.5 px-2 rounded-xl border text-xs font-semibold flex flex-col items-center gap-1 transition">
+              <i class="fa-solid fa-train-subway text-sm"></i><span>大眾運輸</span>
+            </button>
+            <button type="button" data-mode="walking" onclick="selectRouteMode('walking')"
+              class="route-mode-btn py-2.5 px-2 rounded-xl border text-xs font-semibold flex flex-col items-center gap-1 transition">
+              <i class="fa-solid fa-person-walking text-sm"></i><span>步行</span>
+            </button>
+            <button type="button" data-mode="driving" onclick="selectRouteMode('driving')"
+              class="route-mode-btn py-2.5 px-2 rounded-xl border text-xs font-semibold flex flex-col items-center gap-1 transition">
+              <i class="fa-solid fa-car text-sm"></i><span>開車</span>
+            </button>
+            <button type="button" data-mode="bicycling" onclick="selectRouteMode('bicycling')"
+              class="route-mode-btn py-2.5 px-2 rounded-xl border text-xs font-semibold flex flex-col items-center gap-1 transition">
+              <i class="fa-solid fa-bicycle text-sm"></i><span>單車</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 開啟單段路線 -->
+        <button type="button" onclick="launchSelectedRoute()"
+          class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
+          <i class="fa-solid fa-diamond-turn-right"></i>
+          <span>開啟 Google Maps 路線規劃</span>
+        </button>
+
+        <!-- 一鍵整日多點串連 -->
+        <div id="route-fullday-wrap" class="pt-3 border-t border-slate-100">
+          <button type="button" onclick="launchFullDayRoute()"
+            class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-map-marked-alt text-blue-600"></i>
+            <span id="route-fullday-label">一次串連本日所有景點路線</span>
+          </button>
+          <p class="text-[11px] text-slate-400 text-center mt-1.5">將本日行程依序設為起點、途經點與終點（註：多點串連不支援大眾運輸，將自動切換為開車或步行）。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- 頁尾版本號 -->
   <footer class="w-full max-w-3xl mx-auto px-4 py-6 text-center text-xs text-slate-400">
-    TripSync · 版本 <span id="app-version-footer">v2.3.1</span>
+    TripSync · 版本 <span id="app-version-footer">v2.4.0</span>
   </footer>
 
   <script>
     // =========================================================================
     // 1. 狀態與預設設定
     // =========================================================================
-    const APP_VERSION = 'v2.3.1';
+    const APP_VERSION = 'v2.4.0';
 
-    // ★ 部署至 GitHub Pages 供旅伴免設定直接登入時，請將您的 GAS 網址填入此處：
-    // 例如：const DEFAULT_API_URL = 'https://script.google.com/macros/s/xxxxx/exec';
-    const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbyc1NVUZelAI4pDwkzLhT8lzGPW0GCSknoU_vqWQVmbtDHv2dJdQRLbvpLa2FLYw9w/exec';
+    // ★ 請在此填入您部署完成的 Google Apps Script Web App 網址 (https://script.google.com/macros/s/.../exec)
+    const DEFAULT_API_URL = '';
 
-    const BACKLOG_CATEGORIES = ['全部', '美食', '景點', '購物', '住宿', '交通', '其他'];
-    const INFO_CATEGORIES = ['全部', '機票', '天氣', '住宿', '交通', '保險', '緊急聯絡', '其他'];
-    const DEFAULT_RATES = { JPY: 0.215, KRW: 0.023, THB: 0.94, USD: 32.2, EUR: 34.8 };
-    const META_PREFIX = '[[TSMETA:';
-    const META_SUFFIX = ']]';
-
-    // 安全的 Storage 包裝器（相容無痕或沙盒 iframe 環境）
-    const memoryStorage = {};
+    // 安全的 localStorage 存取（防止隱私模式或 iframe 限制報錯）
     function safeGetStorage(key) {
-      try { return localStorage.getItem(key); } catch (e) { return memoryStorage[key] || null; }
+      try { return localStorage.getItem(key); } catch (e) { return null; }
     }
     function safeSetStorage(key, val) {
-      try { localStorage.setItem(key, val); } catch (e) { memoryStorage[key] = val; }
+      try { localStorage.setItem(key, val); } catch (e) {}
     }
     function safeRemoveStorage(key) {
-      try { localStorage.removeItem(key); } catch (e) { delete memoryStorage[key]; }
+      try { localStorage.removeItem(key); } catch (e) {}
     }
 
-    // 優先使用程式碼內設定的 DEFAULT_API_URL
     const savedApiUrl = safeGetStorage('tripsync_api_url');
     const API_URL = DEFAULT_API_URL || (savedApiUrl && savedApiUrl !== '__DEMO__' ? savedApiUrl : '');
 
-    let currentUser = null;
-    try {
-      const savedUser = safeGetStorage('tripsync_user');
-      if (savedUser) currentUser = JSON.parse(savedUser);
-    } catch (e) {
-      currentUser = null;
-    }
+    // 分類與匯率常數
+    const BACKLOG_CATEGORIES = ['美食', '景點', '購物', '住宿', '交通', '其他'];
+    const INFO_CATEGORIES = ['機票', '天氣', '住宿', '交通', '保險', '緊急聯絡', '其他'];
+    const DEFAULT_RATES = { JPY: 0.215, KRW: 0.024, THB: 0.92, USD: 32.5, EUR: 35.0 };
 
-    let tripsData = [];
-    let allItemsCache = [];
-    let currentTrip = null;
-    let currentDay = 1;
-    let currentBacklogCategory = '全部';
-    let currentInfoCategory = '全部';
-    let userNameMap = {};
+    // 應用程式執行狀態
+    let currentUser = null;        // { email, pin, name, role }
+    let allTripsCache = [];        // 行程列表快取
+    let allItemsCache = [];        // 所有行程細項快取
+    let usersDirectory = {};       // email -> { name, role, status }
+    let currentTrip = null;        // 當前檢視的行程物件
+    let currentDay = 1;            // >0: 第N天, 0: 備選清單, -1: 重要資訊, -2: 分帳記帳, -3: 行前清單
+    let selectedBacklogCat = '全部';
+    let selectedInfoCat = '全部';
     let adminUsersCache = [];
     let pendingDeleteUserEmail = null;
     let pendingDeleteTrip = false;
+    let selectedRouteMode = 'transit';
+
+    function isAdmin() {
+      return Boolean(currentUser && String(currentUser.role || '').toLowerCase() === 'admin');
+    }
 
     // =========================================================================
-    // 2. 日期時間格式化 & 元資料編解碼工具
+    // 2. 日期時間格式化、元資料編解碼與通用工具函式
     // =========================================================================
+    // 將 Google 試算表回傳的日期 / ISO 字串統一轉為 YYYY-MM-DD（校正本地時區）
     function formatDate(val) {
       if (!val) return '';
       const str = String(val).trim();
@@ -606,54 +675,57 @@
       return `${y}-${m}-${day}`;
     }
 
+    // 將時間統一格式化為 HH:mm（修正試算表 1899-12-30T... ISO 字串）
     function formatTime(val) {
       if (!val) return '';
       const str = String(val).trim();
-      const hhmm = str.match(/^(\d{1,2}):(\d{2})/);
-      if (hhmm) return `${hhmm[1].padStart(2, '0')}:${hhmm[2]}`;
-      if (str.includes('T')) {
-        const d = new Date(str);
-        if (!isNaN(d.getTime())) {
-          return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-        }
+      const direct = str.match(/^(\d{1,2}):(\d{2})/);
+      if (direct) return `${direct[1].padStart(2, '0')}:${direct[2]}`;
+      const d = new Date(str);
+      if (!isNaN(d.getTime())) {
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mm = String(d.getMinutes()).padStart(2, '0');
+        return `${hh}:${mm}`;
       }
       return '';
     }
 
-    function parseItemMeta(raw) {
-      const str = String(raw || '');
-      if (str.startsWith(META_PREFIX)) {
-        const endIdx = str.indexOf(META_SUFFIX);
-        if (endIdx > META_PREFIX.length) {
-          try {
-            const meta = JSON.parse(str.slice(META_PREFIX.length, endIdx));
-            const text = str.slice(endIdx + META_SUFFIX.length).replace(/^\n/, '');
-            return { meta: meta && typeof meta === 'object' ? meta : {}, text };
-          } catch (e) {
-            return { meta: {}, text: str };
-          }
-        }
+    // 解析 notes 欄位內嵌的 JSON 元資料（用於免改試算表儲存分類、分帳、打勾狀態）
+    function parseItemMeta(notes) {
+      const raw = String(notes || '');
+      const match = raw.match(/^\[\[META:(.*?)\]\]\n?/s);
+      if (match) {
+        try {
+          const meta = JSON.parse(match[1]);
+          const text = raw.slice(match[0].length);
+          return { meta: meta || {}, text };
+        } catch (e) {}
       }
-      return { meta: {}, text: str };
+      return { meta: {}, text: raw };
     }
 
     function encodeItemMeta(meta, text) {
+      const cleanText = String(text || '').trim();
       const hasMeta = meta && Object.keys(meta).length > 0;
-      const cleanText = String(text || '');
       if (!hasMeta) return cleanText;
-      return `${META_PREFIX}${JSON.stringify(meta)}${META_SUFFIX}${cleanText ? '\n' + cleanText : ''}`;
+      return `[[META:${JSON.stringify(meta)}]]${cleanText ? '\n' + cleanText : ''}`;
     }
 
+    // 依 Email 取得顯示暱稱（優先使用 Users 名錄中的 name，否則顯示 @ 前綴）
     function getDisplayName(email) {
-      const em = String(email || '').trim().toLowerCase();
-      if (!em) return '';
-      if (currentUser && currentUser.email === em && currentUser.name) return currentUser.name;
-      if (userNameMap[em]) return userNameMap[em];
-      return em.split('@')[0];
+      const key = String(email || '').trim().toLowerCase();
+      if (!key) return '';
+      if (currentUser && currentUser.email.toLowerCase() === key && currentUser.name) {
+        return currentUser.name;
+      }
+      if (usersDirectory[key] && usersDirectory[key].name) {
+        return usersDirectory[key].name;
+      }
+      return key.split('@')[0];
     }
 
     function escapeHtml(str) {
-      return String(str ?? '')
+      return String(str || '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
@@ -668,127 +740,212 @@
       return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(clean)}`;
     }
 
-    function buildDirectionsUrl(origin, dest) {
-      return `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(dest)}`;
+    // 從景點資料中提取最適合 Google Maps 路線規劃的地址、地名或座標
+    function extractRouteQuery(item) {
+      if (!item) return '';
+      const loc = String(item.location || '').trim();
+      if (loc && !/^https?:\/\//i.test(loc)) return loc;
+      if (loc) {
+        const placeMatch = loc.match(/\/maps\/place\/([^/?]+)/i);
+        if (placeMatch && placeMatch[1]) {
+          try {
+            return decodeURIComponent(placeMatch[1].replace(/\+/g, ' '));
+          } catch (e) {}
+        }
+        const coordMatch = loc.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+        if (coordMatch) return `${coordMatch[1]},${coordMatch[2]}`;
+      }
+      return String(item.title || '').trim();
+    }
+
+    function buildDirectionsUrl(origin, dest, mode = 'transit', waypoints = []) {
+      let url = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest)}&travelmode=${encodeURIComponent(mode)}`;
+      if (origin && origin !== '__CURRENT__') {
+        url += `&origin=${encodeURIComponent(origin)}`;
+      }
+      if (Array.isArray(waypoints) && waypoints.length > 0) {
+        url += `&waypoints=${waypoints.map(w => encodeURIComponent(w)).join('|')}`;
+      }
+      return url;
     }
 
     function inferTitleFromUrl(url) {
       const clean = String(url || '').trim();
+      if (!clean) return '未命名項目';
       const placeMatch = clean.match(/\/maps\/place\/([^/?]+)/i);
       if (placeMatch && placeMatch[1]) {
         try {
           return decodeURIComponent(placeMatch[1].replace(/\+/g, ' '));
-        } catch (e) {
-          return 'Google 地圖景點';
-        }
+        } catch (e) {}
       }
-      if (/^https?:\/\//i.test(clean)) return 'Google 地圖景點';
-      return clean || '未命名景點';
+      if (/maps\.app\.goo\.gl|google\.com\/maps|goo\.gl\/maps/i.test(clean)) {
+        return 'Google 地圖景點';
+      }
+      return '相關連結';
     }
 
-    // =========================================================================
-    // 3. API 呼叫層 (Google Apps Script 後端)
-    // =========================================================================
-    async function callApi(body) {
-      if (!API_URL) {
-        return { ok: false, error: '尚未設定 Google 試算表後端網址，請確認 DEFAULT_API_URL 已正確填寫' };
-      }
+    function calcTripDays(startStr, endStr) {
+      const s = formatDate(startStr);
+      const e = formatDate(endStr);
+      if (!s || !e) return 1;
+      const diff = Math.round((new Date(e + 'T00:00:00') - new Date(s + 'T00:00:00')) / 86400000) + 1;
+      return Math.max(1, Math.min(60, isNaN(diff) ? 1 : diff));
+    }
 
-      const payload = {
-        ...body,
-        email: body.email !== undefined ? body.email : (currentUser ? currentUser.email : ''),
-        pin: body.pin !== undefined ? body.pin : (currentUser ? currentUser.pin : '')
+    function normalizeTrip(t) {
+      let members = [];
+      if (Array.isArray(t.members)) {
+        members = t.members;
+      } else if (typeof t.members === 'string') {
+        members = t.members.split(',');
+      }
+      members = [...new Set(members.map(m => String(m).trim().toLowerCase()).filter(Boolean))];
+      return {
+        id: String(t.id),
+        title: String(t.title || '未命名行程'),
+        start_date: formatDate(t.start_date),
+        end_date: formatDate(t.end_date),
+        owner: String(t.owner || '').trim().toLowerCase(),
+        members
       };
+    }
 
-      const resp = await fetch(API_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(payload)
-      });
-      const text = await resp.text();
-      try {
-        return JSON.parse(text);
-      } catch (err) {
-        return { ok: false, error: '後端回傳格式異常，請確認 GAS 部署權限為「所有人」' };
+    function normalizeItem(it) {
+      return {
+        id: String(it.id),
+        trip_id: String(it.trip_id),
+        day: Number(it.day),
+        time: formatTime(it.time),
+        title: String(it.title || ''),
+        location: String(it.location || ''),
+        notes: String(it.notes || '')
+      };
+    }
+
+    function updateUsersDirectory(listOrMap) {
+      if (!listOrMap) return;
+      if (Array.isArray(listOrMap)) {
+        listOrMap.forEach(u => {
+          const email = String(u.email || '').trim().toLowerCase();
+          if (email) {
+            usersDirectory[email] = {
+              name: String(u.name || '').trim() || email.split('@')[0],
+              role: String(u.role || 'user').trim().toLowerCase(),
+              status: String(u.status || 'active').trim().toLowerCase()
+            };
+          }
+        });
+      } else if (typeof listOrMap === 'object') {
+        Object.keys(listOrMap).forEach(k => {
+          const email = k.trim().toLowerCase();
+          const val = listOrMap[k];
+          if (typeof val === 'string') {
+            usersDirectory[email] = { ...(usersDirectory[email] || {}), name: val };
+          } else if (val && typeof val === 'object') {
+            usersDirectory[email] = {
+              name: String(val.name || '').trim() || email.split('@')[0],
+              role: String(val.role || 'user').trim().toLowerCase(),
+              status: String(val.status || 'active').trim().toLowerCase()
+            };
+          }
+        });
       }
     }
 
     // =========================================================================
-    // 4. 權限檢查、快取與視圖切換
+    // 3. API 呼叫與本地快取層
     // =========================================================================
-    function isAdminUser() {
-      return Boolean(currentUser && String(currentUser.role || '').toLowerCase() === 'admin');
+    function getCacheKey(email) {
+      return `tripsync_cache_${String(email || '').toLowerCase()}`;
     }
 
-    function updateModeBadge() {
-      const badge = document.getElementById('mode-badge');
-      const hint = document.getElementById('unconfigured-hint');
-      if (API_URL) {
-        badge.textContent = 'Google 試算表已連線';
-        badge.className = 'text-[11px] font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded inline-block';
-        if (hint) hint.classList.add('hidden');
-      } else {
-        badge.textContent = '尚未連線後端';
-        badge.className = 'text-[11px] font-medium text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded inline-block';
-        if (hint) hint.classList.remove('hidden');
-      }
-    }
-
-    function updatePendingBadge(count) {
-      const badge = document.getElementById('pending-users-badge');
-      if (!badge) return;
-      const num = Number(count || 0);
-      if (isAdminUser() && num > 0) {
-        badge.textContent = String(num);
-        badge.classList.remove('hidden');
-      } else {
-        badge.classList.add('hidden');
-      }
-    }
-
-    function updateAdminUi() {
-      const admin = isAdminUser();
-      const usersBtn = document.getElementById('admin-users-btn');
-      if (usersBtn) usersBtn.classList.toggle('hidden', !admin);
-      const newTripBtn = document.getElementById('new-trip-btn');
-      if (newTripBtn) newTripBtn.classList.toggle('hidden', !admin);
-      const editTripBtn = document.getElementById('edit-trip-btn');
-      if (editTripBtn) editTripBtn.classList.toggle('hidden', !admin);
-      const delTripBtn = document.getElementById('delete-trip-btn');
-      if (delTripBtn) delTripBtn.classList.toggle('hidden', !admin);
-      if (currentUser) {
-        const welcomeEl = document.getElementById('welcome-text');
-        if (welcomeEl) {
-          welcomeEl.textContent = `目前帳號：${getDisplayName(currentUser.email)}（${admin ? '管理員 Admin' : '一般成員'}）`;
-        }
-      }
-    }
-
-    function getCacheKey() {
-      if (!currentUser) return null;
-      return `tripsync_cache_cloud_${currentUser.email}`;
-    }
-
-    function saveTripsCache() {
-      const key = getCacheKey();
-      if (!key) return;
-      safeSetStorage(key, JSON.stringify({ trips: tripsData, items: allItemsCache, userMap: userNameMap }));
-    }
-
-    function loadTripsCache() {
-      const key = getCacheKey();
-      if (!key) return false;
+    function saveLocalCache() {
+      if (!currentUser) return;
       try {
-        const raw = safeGetStorage(key);
-        if (!raw) return false;
-        const parsed = JSON.parse(raw);
-        tripsData = parsed.trips || [];
-        allItemsCache = parsed.items || [];
-        userNameMap = parsed.userMap || {};
-        return true;
+        safeSetStorage(getCacheKey(currentUser.email), JSON.stringify({
+          trips: allTripsCache,
+          items: allItemsCache,
+          usersDirectory,
+          ts: Date.now()
+        }));
+      } catch (e) {}
+    }
+
+    function loadLocalCache(email) {
+      try {
+        const raw = safeGetStorage(getCacheKey(email));
+        if (!raw) return null;
+        return JSON.parse(raw);
       } catch (e) {
-        return false;
+        return null;
       }
+    }
+
+    async function callApi(payload) {
+      if (!API_URL) {
+        return { ok: false, error: '尚未設定 Google 試算表後端網址 (DEFAULT_API_URL)' };
+      }
+      const body = {
+        ...payload,
+        email: payload.email !== undefined ? payload.email : (currentUser ? currentUser.email : ''),
+        pin: payload.pin !== undefined ? payload.pin : (currentUser ? currentUser.pin : '')
+      };
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(body)
+        });
+        const text = await res.text();
+        try {
+          return JSON.parse(text);
+        } catch (parseErr) {
+          return { ok: false, error: '後端回傳格式異常，請確認 Apps Script 已正確部署為新版本' };
+        }
+      } catch (err) {
+        return { ok: false, error: '網路連線失敗，請檢查網路狀態或後端網址' };
+      }
+    }
+
+    function updateConnectionBadge() {
+      const badge = document.getElementById('mode-badge');
+      const unconf = document.getElementById('unconfigured-hint');
+      if (API_URL) {
+        if (badge) {
+          badge.textContent = 'Google 試算表已連線';
+          badge.className = 'text-[11px] font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded inline-block truncate max-w-[160px] sm:max-w-none';
+        }
+        if (unconf) unconf.classList.add('hidden');
+      } else {
+        if (badge) {
+          badge.textContent = '尚未連線後端';
+          badge.className = 'text-[11px] font-medium text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded inline-block truncate max-w-[160px] sm:max-w-none';
+        }
+        if (unconf) unconf.classList.remove('hidden');
+      }
+    }
+
+    // =========================================================================
+    // 4. 認證、註冊申請與視圖切換
+    // =========================================================================
+    function switchAuthTab(tab) {
+      const isReg = tab === 'register';
+      document.getElementById('login-form').classList.toggle('hidden', isReg);
+      document.getElementById('register-form').classList.toggle('hidden', !isReg);
+
+      const tabLogin = document.getElementById('tab-login');
+      const tabReg = document.getElementById('tab-register');
+      tabLogin.className = !isReg
+        ? 'py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-blue-600 shadow-sm transition'
+        : 'py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-500 hover:text-slate-700 transition';
+      tabReg.className = isReg
+        ? 'py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-indigo-600 shadow-sm transition'
+        : 'py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-500 hover:text-slate-700 transition';
+
+      document.getElementById('auth-heading').textContent = isReg ? '申請加入 TripSync' : '登入管理您的行程';
+      document.getElementById('auth-subheading').textContent = isReg
+        ? '填寫資料送出申請，待管理員激活帳號後即可登入。'
+        : '系統依權限過濾，您只會看到自己參與的行程。';
     }
 
     function showLoginView() {
@@ -797,7 +954,8 @@
       document.getElementById('detail-view').classList.add('hidden');
       document.getElementById('user-menu').classList.add('hidden');
       document.getElementById('sync-btn').classList.add('hidden');
-      updateAdminUi();
+      document.getElementById('admin-users-btn').classList.add('hidden');
+      updateConnectionBadge();
     }
 
     function showAppView() {
@@ -806,36 +964,57 @@
       document.getElementById('detail-view').classList.add('hidden');
       document.getElementById('user-menu').classList.remove('hidden');
       document.getElementById('sync-btn').classList.remove('hidden');
-      document.getElementById('user-avatar').textContent = (currentUser.name || currentUser.email).slice(0, 1).toUpperCase();
-      updateAdminUi();
+
+      const displayName = currentUser.name || getDisplayName(currentUser.email);
+      document.getElementById('user-avatar').textContent = displayName.slice(0, 1).toUpperCase();
+      document.getElementById('user-avatar').title = `${displayName} (${currentUser.email})`;
+
+      const adminFlag = isAdmin();
+      document.getElementById('new-trip-btn').classList.toggle('hidden', !adminFlag);
+      document.getElementById('admin-users-btn').classList.toggle('hidden', !adminFlag);
+
+      document.getElementById('welcome-text').innerHTML = adminFlag
+        ? `歡迎回來，<strong>${escapeHtml(displayName)}</strong> <span class="ml-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-purple-100 text-purple-700">管理員 Admin</span>`
+        : `歡迎回來，<strong>${escapeHtml(displayName)}</strong> <span class="ml-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">受邀成員</span>`;
     }
 
     function goHome() {
-      if (!currentUser) return;
+      if (!currentUser) {
+        showLoginView();
+        return;
+      }
       currentTrip = null;
       pendingDeleteTrip = false;
       document.getElementById('detail-view').classList.add('hidden');
       document.getElementById('trips-view').classList.remove('hidden');
-      renderTrips();
+      renderTripsList();
     }
 
-    function switchAuthTab(tab) {
-      const isReg = tab === 'register';
-      document.getElementById('login-form').classList.toggle('hidden', isReg);
-      document.getElementById('register-form').classList.toggle('hidden', !isReg);
-      document.getElementById('auth-heading').textContent = isReg ? '申請加入 TripSync' : '登入管理您的行程';
-      document.getElementById('auth-subheading').textContent = isReg
-        ? '填寫資料送出申請，待管理員激活帳號後即可登入。'
-        : '系統依權限過濾，您只會看到自己參與的行程。';
+    async function handleLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim().toLowerCase();
+      const pin = document.getElementById('login-pin').value.trim();
+      if (!email || !pin) return;
 
-      const tabLogin = document.getElementById('tab-login');
-      const tabReg = document.getElementById('tab-register');
-      tabLogin.className = isReg
-        ? 'py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-500 hover:text-slate-700 transition'
-        : 'py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-blue-600 shadow-sm transition';
-      tabReg.className = isReg
-        ? 'py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-indigo-600 shadow-sm transition'
-        : 'py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-500 hover:text-slate-700 transition';
+      const btn = document.getElementById('login-submit-btn');
+      const oldHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> <span>驗證與載入中...</span>';
+
+      const res = await callApi({ action: 'getTrips', email, pin });
+      btn.disabled = false;
+      btn.innerHTML = oldHtml;
+
+      if (!res.ok) {
+        showToast(res.error || '登入失敗', 'error');
+        return;
+      }
+
+      applySyncResponse(email, pin, res);
+      safeSetStorage('tripsync_session', JSON.stringify(currentUser));
+      showAppView();
+      renderTripsList();
+      showToast(`歡迎回來，${currentUser.name || getDisplayName(email)}！`, 'success');
     }
 
     async function handleRegister(e) {
@@ -855,475 +1034,363 @@
       }
 
       const btn = document.getElementById('reg-submit-btn');
+      const oldHtml = btn.innerHTML;
       btn.disabled = true;
-      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>送出申請中...</span>';
-      try {
-        const res = await callApi({ action: 'register', email, name, pin });
-        if (!res.ok) {
-          showToast(res.error || '註冊申請失敗', 'error');
-        } else {
-          showToast(res.message || '註冊申請已送出！請等待管理員激活帳號。', 'success');
-          document.getElementById('register-form').reset();
-          document.getElementById('login-email').value = email;
-          document.getElementById('login-pin').value = '';
-          switchAuthTab('login');
-        }
-      } catch (err) {
-        showToast('連線失敗，請檢查網路或後端設定', 'error');
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fa-solid fa-user-plus"></i><span>送出註冊申請</span>';
-      }
-    }
+      btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> <span>送出申請中...</span>';
 
-    async function handleLogin(e) {
-      e.preventDefault();
-      const email = document.getElementById('login-email').value.trim().toLowerCase();
-      const pin = document.getElementById('login-pin').value.trim();
-      const btn = document.getElementById('login-submit-btn');
-      btn.disabled = true;
-      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>驗證中...</span>';
-      try {
-        const res = await callApi({ action: 'login', email, pin });
-        if (!res.ok) {
-          showToast(res.error || '登入失敗', 'error');
-        } else {
-          currentUser = {
-            email: res.user.email,
-            name: res.user.name,
-            role: res.user.role || 'user',
-            pin
-          };
-          safeSetStorage('tripsync_user', JSON.stringify(currentUser));
-          tripsData = [];
-          allItemsCache = [];
-          adminUsersCache = [];
-          showAppView();
-          await loadTrips();
-          showToast(`歡迎回來，${getDisplayName(currentUser.email)}！`, 'success');
-        }
-      } catch (err) {
-        showToast('連線失敗，請檢查網路或後端設定', 'error');
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = '<span>進入行程表</span><i class="fa-solid fa-arrow-right"></i>';
+      const res = await callApi({ action: 'register', email, name, pin });
+      btn.disabled = false;
+      btn.innerHTML = oldHtml;
+
+      if (!res.ok) {
+        showToast(res.error || '註冊申請失敗', 'error');
+        return;
       }
+
+      showToast(res.message || '註冊申請已送出，請等待管理員激活帳號！', 'success');
+      document.getElementById('register-form').reset();
+      switchAuthTab('login');
+      document.getElementById('login-email').value = email;
     }
 
     function logout() {
-      safeRemoveStorage('tripsync_user');
       currentUser = null;
       currentTrip = null;
-      tripsData = [];
+      allTripsCache = [];
       allItemsCache = [];
       adminUsersCache = [];
-      userNameMap = {};
-      updatePendingBadge(0);
+      safeRemoveStorage('tripsync_session');
+      document.getElementById('login-pin').value = '';
       showLoginView();
+      showToast('已安全登出', 'info');
     }
 
-    // =========================================================================
-    // 5. 行程總覽載入、快取秒開 & CRUD
-    // =========================================================================
-    async function loadTrips(silent = false) {
-      const hasCache = loadTripsCache();
-      if (hasCache && !silent) {
-        renderTrips();
-        if (currentTrip) {
-          const updated = tripsData.find(t => String(t.id) === String(currentTrip.id));
-          if (updated) openTripDetail(updated.id, true);
-        }
-      } else if (!hasCache && !silent) {
-        document.getElementById('trips-grid').innerHTML = '<div class="col-span-full text-center py-12 text-slate-400 text-sm"><i class="fa-solid fa-spinner fa-spin mr-2"></i>同步行程資料中...</div>';
+    function applySyncResponse(email, pin, res) {
+      const userObj = res.user || {};
+      currentUser = {
+        email: String(userObj.email || email).trim().toLowerCase(),
+        pin,
+        name: String(userObj.name || '').trim() || email.split('@')[0],
+        role: String(userObj.role || 'user').trim().toLowerCase()
+      };
+      allTripsCache = (res.trips || []).map(normalizeTrip);
+      allItemsCache = (res.items || []).map(normalizeItem);
+
+      if (res.usersDirectory) updateUsersDirectory(res.usersDirectory);
+      if (res.users) {
+        adminUsersCache = res.users;
+        updateUsersDirectory(res.users);
       }
-
-      try {
-        const res = await callApi({ action: 'getTrips' });
-        if (!res.ok) {
-          if (!silent) showToast(res.error || '讀取失敗', 'error');
-          return;
-        }
-        if (res.role && currentUser && currentUser.role !== res.role) {
-          currentUser.role = res.role;
-          safeSetStorage('tripsync_user', JSON.stringify(currentUser));
-          updateAdminUi();
-        }
-        updatePendingBadge(res.pendingCount || 0);
-        if (res.userMap && typeof res.userMap === 'object') {
-          userNameMap = res.userMap;
-        }
-        tripsData = (res.trips || []).map(t => ({
-          ...t,
-          start_date: formatDate(t.start_date),
-          end_date: formatDate(t.end_date),
-          members: Array.isArray(t.members) ? t.members : String(t.members || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean)
-        }));
-        allItemsCache = (res.items || []).map(i => ({
-          ...i,
-          day: Number(i.day),
-          time: formatTime(i.time)
-        }));
-        saveTripsCache();
-        updateAdminUi();
-        renderTrips();
-
-        if (currentTrip) {
-          const updated = tripsData.find(t => String(t.id) === String(currentTrip.id));
-          if (updated) openTripDetail(updated.id, true);
-          else goHome();
-        }
-      } catch (err) {
-        if (!silent) showToast('雲端連線異常，目前顯示離線快取', 'error');
-      }
-    }
-
-    async function manualSync() {
-      const icon = document.getElementById('sync-icon');
-      if (icon) icon.classList.add('fa-spin');
-      await loadTrips(false);
-      if (icon) icon.classList.remove('fa-spin');
-      showToast('已與雲端同步最新行程', 'success');
-    }
-
-    function renderTrips() {
-      const grid = document.getElementById('trips-grid');
-      if (tripsData.length === 0) {
-        const emptyHint = isAdminUser()
-          ? '點擊右上角「新增行程」，開始建立並指派給旅伴吧！'
-          : '請聯絡管理員將您的帳號加入行程權限名單。';
-        grid.innerHTML = `
-          <div class="col-span-full bg-white rounded-3xl border border-dashed border-slate-300 p-10 text-center">
-            <i class="fa-solid fa-suitcase-rolling text-4xl text-slate-300 mb-3"></i>
-            <p class="font-semibold text-slate-700">目前沒有您可以存取的行程</p>
-            <p class="text-sm text-slate-400 mt-1">${emptyHint}</p>
-          </div>`;
-        return;
-      }
-
-      grid.innerHTML = tripsData.map(trip => {
-        const admin = isAdminUser();
-        const isOwner = trip.owner === currentUser.email;
-        const count = allItemsCache.filter(i => String(i.trip_id) === String(trip.id) && Number(i.day) > 0).length;
-        const badgeClass = admin
-          ? 'bg-purple-100 text-purple-700'
-          : isOwner ? 'bg-blue-100 text-blue-700' : 'bg-emerald-100 text-emerald-700';
-        const badgeHtml = admin
-          ? '<i class="fa-solid fa-user-shield mr-1"></i>管理員'
-          : isOwner ? '<i class="fa-solid fa-crown mr-1"></i>建立者' : '<i class="fa-solid fa-user-check mr-1"></i>共同編輯';
-        return `
-          <div onclick="openTripDetail('${escapeHtml(trip.id)}')"
-            class="bg-white rounded-3xl p-5 border border-slate-200 hover:border-blue-400 hover:shadow-md transition cursor-pointer flex flex-col justify-between group">
-            <div>
-              <div class="flex items-center justify-between gap-2 mb-3">
-                <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full ${badgeClass}">
-                  ${badgeHtml}
-                </span>
-                <span class="text-xs text-slate-400"><i class="fa-solid fa-users mr-1"></i>${(trip.members || []).length} 人</span>
-              </div>
-              <h3 class="text-lg font-bold text-slate-900 group-hover:text-blue-600 transition">${escapeHtml(trip.title)}</h3>
-              <p class="text-xs text-slate-500 mt-1.5"><i class="fa-regular fa-calendar mr-1.5"></i>${formatDate(trip.start_date)} ~ ${formatDate(trip.end_date)}</p>
-            </div>
-            <div class="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-medium text-slate-500">
-              <span><i class="fa-solid fa-location-dot text-blue-500 mr-1"></i>${count} 個景點</span>
-              <span class="text-blue-600 group-hover:translate-x-1 transition">進入編輯 <i class="fa-solid fa-arrow-right ml-0.5"></i></span>
-            </div>
-          </div>`;
-      }).join('');
-    }
-
-    function renderTripMemberChips() {
-      const picker = document.getElementById('trip-member-picker');
-      const chips = document.getElementById('trip-member-chips');
-      const knownEmails = Object.keys(userNameMap);
-      if (!picker || !chips || knownEmails.length === 0) {
-        if (picker) picker.classList.add('hidden');
-        return;
-      }
-      const currentList = document.getElementById('trip-members').value
-        .split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
-      picker.classList.remove('hidden');
-      chips.innerHTML = knownEmails.map(em => {
-        const selected = currentList.includes(em);
-        const label = userNameMap[em] ? `${userNameMap[em]} (${em.split('@')[0]})` : em;
-        return `<button type="button" onclick="toggleTripMemberChip('${escapeHtml(em)}')"
-          class="px-2.5 py-1 rounded-full text-[11px] font-medium border transition ${selected ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-600 border-slate-200 hover:border-blue-400'}">
-          ${selected ? '<i class="fa-solid fa-check mr-1"></i>' : '+ '}${escapeHtml(label)}
-        </button>`;
-      }).join('');
-    }
-
-    function toggleTripMemberChip(email) {
-      const el = document.getElementById('trip-members');
-      let list = el.value.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
-      if (list.includes(email)) list = list.filter(x => x !== email);
-      else list.push(email);
-      el.value = list.join(', ');
-      renderTripMemberChips();
-    }
-
-    function openTripModal(trip = null) {
-      if (!isAdminUser()) {
-        showToast('僅管理員可新增或修改行程設定', 'error');
-        return;
-      }
-      document.getElementById('trip-modal-title').textContent = trip ? '行程設定與權限管理' : '新增旅遊行程';
-      document.getElementById('trip-id').value = trip ? trip.id : '';
-      document.getElementById('trip-title').value = trip ? trip.title : '';
-      document.getElementById('trip-start').value = trip ? formatDate(trip.start_date) : '';
-      document.getElementById('trip-end').value = trip ? formatDate(trip.end_date) : '';
-      document.getElementById('trip-members').value = trip ? (trip.members || []).join(', ') : currentUser.email;
-      renderTripMemberChips();
-      document.getElementById('trip-modal').classList.remove('hidden');
-    }
-
-    async function saveTrip(e) {
-      e.preventDefault();
-      if (!isAdminUser()) {
-        showToast('僅管理員可新增或修改行程設定', 'error');
-        return;
-      }
-      const id = document.getElementById('trip-id').value || 't' + Date.now();
-      const title = document.getElementById('trip-title').value.trim();
-      const start_date = formatDate(document.getElementById('trip-start').value);
-      const end_date = formatDate(document.getElementById('trip-end').value);
-      const rawMembers = document.getElementById('trip-members').value.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
-      const members = [...new Set(rawMembers.length > 0 ? rawMembers : [currentUser.email])];
-
-      const existing = tripsData.find(t => String(t.id) === String(id));
-      const trip = {
-        id,
-        title,
-        start_date,
-        end_date,
-        owner: existing ? existing.owner : currentUser.email,
-        members
+      usersDirectory[currentUser.email] = {
+        name: currentUser.name,
+        role: currentUser.role,
+        status: 'active'
       };
 
-      const idx = tripsData.findIndex(t => String(t.id) === String(id));
-      if (idx >= 0) tripsData[idx] = trip;
-      else tripsData.push(trip);
-      saveTripsCache();
-      closeModal('trip-modal');
-      renderTrips();
-      if (currentTrip && String(currentTrip.id) === String(id)) {
-        openTripDetail(trip.id, true);
-      }
-      showToast('已儲存行程！背景同步中...', 'success');
+      updatePendingBadge(res.pendingCount);
+      saveLocalCache();
+    }
 
-      try {
-        const res = await callApi({ action: 'saveTrip', trip });
-        if (!res.ok) {
-          showToast(res.error || '儲存行程失敗', 'error');
-          await loadTrips(true);
-        }
-      } catch (err) {
-        showToast('連線異常，雲端同步失敗', 'error');
+    function updatePendingBadge(count) {
+      const badge = document.getElementById('pending-users-badge');
+      if (!badge) return;
+      let num = Number(count);
+      if (isNaN(num)) {
+        num = adminUsersCache.filter(u => String(u.status || 'active').toLowerCase() === 'pending').length;
+      }
+      if (isAdmin() && num > 0) {
+        badge.textContent = num;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
       }
     }
 
-    async function deleteCurrentTrip() {
-      if (!currentTrip) return;
-      if (!isAdminUser()) {
-        showToast('僅管理員可刪除行程', 'error');
-        return;
-      }
-      if (!pendingDeleteTrip) {
-        pendingDeleteTrip = true;
-        const lbl = document.getElementById('delete-trip-label');
-        if (lbl) lbl.classList.remove('hidden');
-        showToast('請再點擊一次紅色刪除鈕以確認刪除此行程', 'info');
-        setTimeout(() => {
-          pendingDeleteTrip = false;
-          if (lbl) lbl.classList.add('hidden');
-        }, 4500);
-        return;
-      }
-      pendingDeleteTrip = false;
-      const targetId = currentTrip.id;
-      tripsData = tripsData.filter(t => String(t.id) !== String(targetId));
-      allItemsCache = allItemsCache.filter(i => String(i.trip_id) !== String(targetId));
-      saveTripsCache();
-      goHome();
-      renderTrips();
-      showToast('行程已刪除，背景同步中...', 'success');
+    async function syncFromCloud(silent = false) {
+      if (!currentUser || !API_URL) return false;
+      const icon = document.getElementById('sync-icon');
+      if (icon) icon.classList.add('fa-spin');
 
-      try {
-        const res = await callApi({ action: 'deleteTrip', trip_id: targetId });
-        if (!res.ok) {
-          showToast(res.error || '刪除行程失敗', 'error');
-          await loadTrips(true);
+      const res = await callApi({ action: 'getTrips' });
+      if (icon) icon.classList.remove('fa-spin');
+
+      if (!res.ok) {
+        if (!silent) showToast(res.error || '同步失敗', 'error');
+        if (res.error && (res.error.includes('密碼錯誤') || res.error.includes('激活') || res.error.includes('停用'))) {
+          logout();
         }
-      } catch (err) {
-        showToast('連線異常，雲端同步失敗', 'error');
+        return false;
       }
+
+      applySyncResponse(currentUser.email, currentUser.pin, res);
+      safeSetStorage('tripsync_session', JSON.stringify(currentUser));
+      showAppView();
+
+      if (currentTrip) {
+        const updatedTrip = allTripsCache.find(t => String(t.id) === String(currentTrip.id));
+        if (updatedTrip) {
+          openTripDetail(updatedTrip, true);
+        } else {
+          goHome();
+        }
+      } else {
+        renderTripsList();
+      }
+
+      if (isAdmin()) {
+        loadAdminUsers(true);
+      }
+      if (!silent) showToast('已與 Google 試算表同步完成', 'success');
+      return true;
+    }
+
+    function manualSync() {
+      syncFromCloud(false);
     }
 
     // =========================================================================
-    // 6. 行程詳細頁、兩列分頁與時間軸渲染
+    // 5. 行程總覽列表渲染
     // =========================================================================
-    function getTripTotalDays(trip) {
-      if (!trip || !trip.start_date || !trip.end_date) return 1;
-      const s = new Date(formatDate(trip.start_date) + 'T00:00:00');
-      const e = new Date(formatDate(trip.end_date) + 'T00:00:00');
-      const diff = Math.round((e - s) / 86400000) + 1;
-      return isNaN(diff) || diff < 1 ? 1 : Math.min(diff, 30);
+    function renderTripsList() {
+      const grid = document.getElementById('trips-grid');
+      if (!allTripsCache.length) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white rounded-3xl p-10 text-center border border-dashed border-slate-300 space-y-2">
+            <div class="w-12 h-12 mx-auto rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center">
+              <i class="fa-solid fa-suitcase-rolling text-xl"></i>
+            </div>
+            <p class="font-bold text-slate-700">目前沒有可檢視的旅遊行程</p>
+            <p class="text-xs text-slate-400">${isAdmin() ? '點擊右上角「新增行程」開始規劃您的第一趟旅程！' : '請等待管理員將您加入授權行程名單。'}</p>
+          </div>`;
+        return;
+      }
+
+      const sorted = [...allTripsCache].sort((a, b) => (a.start_date || '').localeCompare(b.start_date || ''));
+      grid.innerHTML = sorted.map(trip => {
+        const days = calcTripDays(trip.start_date, trip.end_date);
+        const itemCount = allItemsCache.filter(i => String(i.trip_id) === String(trip.id) && Number(i.day) > 0).length;
+        const memberNames = trip.members.slice(0, 4).map(m => `<span class="text-[11px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">${escapeHtml(getDisplayName(m))}</span>`).join('');
+        const extraMembers = trip.members.length > 4 ? `<span class="text-[11px] text-slate-400">+${trip.members.length - 4}</span>` : '';
+
+        return `
+          <div onclick="openTripDetailById('${escapeHtml(trip.id)}')"
+            class="bg-white rounded-3xl p-5 border border-slate-200/90 shadow-2xs hover:shadow-md hover:border-blue-300 transition cursor-pointer flex flex-col justify-between gap-4 group">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-semibold text-blue-600 bg-blue-50 px-2.5 py-0.5 rounded-full">
+                  <i class="fa-regular fa-calendar mr-1"></i>${escapeHtml(trip.start_date)} ~ ${escapeHtml(trip.end_date)}
+                </span>
+                <span class="text-xs font-medium text-slate-400">${days} 天</span>
+              </div>
+              <h3 class="text-lg font-bold text-slate-900 group-hover:text-blue-600 transition break-words">${escapeHtml(trip.title)}</h3>
+            </div>
+            <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1 min-w-0">
+                ${memberNames || '<span class="text-xs text-slate-400">尚未指派成員</span>'}${extraMembers}
+              </div>
+              <span class="text-xs font-medium text-slate-400 shrink-0">${itemCount} 個景點</span>
+            </div>
+          </div>`;
+      }).join('');
     }
 
-    function openTripDetail(tripId, keepCurrentDay = false) {
-      const trip = tripsData.find(t => String(t.id) === String(tripId));
-      if (!trip) return;
+    function openTripDetailById(tripId) {
+      const trip = allTripsCache.find(t => String(t.id) === String(tripId));
+      if (trip) openTripDetail(trip);
+    }
+
+    // =========================================================================
+    // 6. 單一行程詳細頁 & 兩列分頁渲染
+    // =========================================================================
+    function openTripDetail(trip, keepCurrentDay = false) {
       currentTrip = trip;
       pendingDeleteTrip = false;
-      const delLbl = document.getElementById('delete-trip-label');
-      if (delLbl) delLbl.classList.add('hidden');
-      if (!keepCurrentDay) currentDay = 1;
+      const delLabel = document.getElementById('delete-trip-label');
+      if (delLabel) delLabel.classList.add('hidden');
+
+      if (!keepCurrentDay) {
+        currentDay = 1;
+        selectedBacklogCat = '全部';
+        selectedInfoCat = '全部';
+      }
 
       document.getElementById('trips-view').classList.add('hidden');
       document.getElementById('detail-view').classList.remove('hidden');
 
-      const admin = isAdminUser();
-      document.getElementById('detail-title').textContent = trip.title;
-      document.getElementById('detail-date-range').innerHTML = `<i class="fa-regular fa-calendar mr-1"></i>${formatDate(trip.start_date)} ~ ${formatDate(trip.end_date)}`;
+      const adminFlag = isAdmin();
       const roleBadge = document.getElementById('detail-role-badge');
-      roleBadge.textContent = admin ? '管理員 Admin' : '共同編輯者';
-      roleBadge.className = admin
+      roleBadge.textContent = adminFlag ? '管理員' : '共同編輯者';
+      roleBadge.className = adminFlag
         ? 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-700'
-        : 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
-      updateAdminUi();
+        : 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-700';
 
-      document.getElementById('detail-members').innerHTML = (trip.members || []).map(m =>
-        `<span class="text-[11px] font-medium bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full">${escapeHtml(getDisplayName(m))}</span>`
-      ).join('');
+      document.getElementById('detail-date-range').innerHTML = `<i class="fa-regular fa-calendar mr-1"></i>${escapeHtml(trip.start_date)} ~ ${escapeHtml(trip.end_date)}`;
+      document.getElementById('detail-title').textContent = trip.title;
 
-      renderDayTabs();
+      document.getElementById('edit-trip-btn').classList.toggle('hidden', !adminFlag);
+      document.getElementById('delete-trip-btn').classList.toggle('hidden', !adminFlag);
+
+      document.getElementById('detail-members').innerHTML = trip.members.length
+        ? trip.members.map(m => `<span class="text-xs font-medium bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-full" title="${escapeHtml(m)}">${escapeHtml(getDisplayName(m))}</span>`).join('')
+        : '<span class="text-xs text-slate-400">尚未指定成員</span>';
+
+      renderTabs();
       renderTimeline();
     }
 
-    function renderDayTabs() {
+    function renderTabs() {
       if (!currentTrip) return;
-      const totalDays = getTripTotalDays(currentTrip);
       const tripItems = allItemsCache.filter(i => String(i.trip_id) === String(currentTrip.id));
       const infoCount = tripItems.filter(i => Number(i.day) === -1).length;
       const expCount = tripItems.filter(i => Number(i.day) === -2).length;
       const chkCount = tripItems.filter(i => Number(i.day) === -3).length;
       const backlogCount = tripItems.filter(i => Number(i.day) === 0).length;
 
-      // 第一列：重要資訊、分帳記帳、行前清單
+      // 第一列：工具分頁 (重要資訊、分帳記帳、行前清單)
       const toolDefs = [
-        { day: -1, label: '重要資訊', icon: 'fa-circle-info', count: infoCount, active: 'bg-indigo-600 text-white border-indigo-600', idle: 'bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100' },
-        { day: -2, label: '分帳記帳', icon: 'fa-wallet', count: expCount, active: 'bg-emerald-600 text-white border-emerald-600', idle: 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' },
-        { day: -3, label: '行前清單', icon: 'fa-list-check', count: chkCount, active: 'bg-teal-600 text-white border-teal-600', idle: 'bg-teal-50 text-teal-700 border-teal-200 hover:bg-teal-100' }
+        { day: -1, label: '重要資訊', icon: 'fa-circle-info', count: infoCount, activeCls: 'bg-indigo-600 text-white border-indigo-600 shadow-sm', idleCls: 'bg-indigo-50/70 text-indigo-700 border-indigo-200 hover:bg-indigo-100' },
+        { day: -2, label: '分帳記帳', icon: 'fa-wallet', count: expCount, activeCls: 'bg-emerald-600 text-white border-emerald-600 shadow-sm', idleCls: 'bg-emerald-50/70 text-emerald-700 border-emerald-200 hover:bg-emerald-100' },
+        { day: -3, label: '行前清單', icon: 'fa-list-check', count: chkCount, activeCls: 'bg-teal-600 text-white border-teal-600 shadow-sm', idleCls: 'bg-teal-50/70 text-teal-700 border-teal-200 hover:bg-teal-100' }
       ];
+
       document.getElementById('tool-tabs').innerHTML = toolDefs.map(t => {
-        const isActive = Number(currentDay) === t.day;
-        return `<button type="button" onclick="selectDay(${t.day})"
-          class="px-3.5 py-2 rounded-xl text-xs font-semibold border transition shrink-0 flex items-center gap-1.5 ${isActive ? t.active : t.idle}">
-          <i class="fa-solid ${t.icon}"></i>
-          <span>${t.label}</span>
-          ${t.count > 0 ? `<span class="px-1.5 py-0.2 rounded-full text-[10px] ${isActive ? 'bg-white/25 text-white' : 'bg-white/80 text-slate-700'}">${t.count}</span>` : ''}
-        </button>`;
+        const active = Number(currentDay) === t.day;
+        const badge = t.count > 0 ? `<span class="ml-1 text-[10px] px-1.5 py-0.2 rounded-full ${active ? 'bg-white/25 text-white' : 'bg-white text-slate-600'}">${t.count}</span>` : '';
+        return `
+          <button type="button" onclick="selectDay(${t.day})"
+            class="px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5 ${active ? t.activeCls : t.idleCls}">
+            <i class="fa-solid ${t.icon} text-xs"></i>
+            <span>${t.label}</span>${badge}
+          </button>`;
       }).join('');
 
+      // 更新主新增按鈕文字與顏色
+      const addBtn = document.getElementById('primary-add-btn');
+      const addLabel = document.getElementById('primary-add-label');
+      if (Number(currentDay) === -1) {
+        addLabel.textContent = '新增資訊';
+        addBtn.className = 'px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1.5 shrink-0';
+      } else if (Number(currentDay) === -2) {
+        addLabel.textContent = '新增記帳';
+        addBtn.className = 'px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1.5 shrink-0';
+      } else if (Number(currentDay) === -3) {
+        addLabel.textContent = '新增待辦';
+        addBtn.className = 'px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1.5 shrink-0';
+      } else if (Number(currentDay) === 0) {
+        addLabel.textContent = '新增備選';
+        addBtn.className = 'px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1.5 shrink-0';
+      } else {
+        addLabel.textContent = '新增景點';
+        addBtn.className = 'px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1.5 shrink-0';
+      }
+
       // 第二列：Day 1 ~ N + 備選清單
+      const totalDays = calcTripDays(currentTrip.start_date, currentTrip.end_date);
       let dayBtns = '';
       for (let d = 1; d <= totalDays; d++) {
-        const isActive = Number(currentDay) === d;
-        dayBtns += `<button type="button" onclick="selectDay(${d})"
-          class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition shrink-0 ${isActive ? 'bg-blue-600 text-white border-blue-600 shadow-sm' : 'bg-white text-slate-600 border-slate-200 hover:border-blue-300'}">
-          Day ${d}
-        </button>`;
+        const active = Number(currentDay) === d;
+        dayBtns += `
+          <button type="button" onclick="selectDay(${d})"
+            class="px-4 py-2 rounded-xl border text-xs sm:text-sm font-semibold whitespace-nowrap transition ${active ? 'bg-blue-600 text-white border-blue-600 shadow-sm' : 'bg-white text-slate-600 border-slate-200 hover:border-blue-300 hover:text-blue-600'}">
+            Day ${d}
+          </button>`;
       }
-      const isBacklog = Number(currentDay) === 0;
-      dayBtns += `<button type="button" onclick="selectDay(0)"
-        class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition shrink-0 flex items-center gap-1.5 ${isBacklog ? 'bg-amber-500 text-white border-amber-500 shadow-sm' : 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100'}">
-        <i class="fa-solid fa-bookmark"></i>
-        <span>備選清單</span>
-        ${backlogCount > 0 ? `<span class="px-1.5 rounded-full text-[10px] ${isBacklog ? 'bg-white/25 text-white' : 'bg-white text-amber-700'}">${backlogCount}</span>` : ''}
-      </button>`;
-      document.getElementById('day-tabs').innerHTML = dayBtns;
 
-      // 依目前分頁動態切換主新增按鈕文字
-      const addLabel = document.getElementById('primary-add-label');
-      if (Number(currentDay) === -1) addLabel.textContent = '新增資訊';
-      else if (Number(currentDay) === -2) addLabel.textContent = '新增記帳';
-      else if (Number(currentDay) === -3) addLabel.textContent = '新增待辦';
-      else if (Number(currentDay) === 0) addLabel.textContent = '新增備選';
-      else addLabel.textContent = '新增景點';
+      const backlogActive = Number(currentDay) === 0;
+      const backlogBadge = backlogCount > 0 ? `<span class="ml-1 text-[10px] px-1.5 py-0.2 rounded-full ${backlogActive ? 'bg-white/25 text-white' : 'bg-amber-100 text-amber-800'}">${backlogCount}</span>` : '';
+      dayBtns += `
+        <button type="button" onclick="selectDay(0)"
+          class="px-4 py-2 rounded-xl border text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5 ${backlogActive ? 'bg-amber-500 text-white border-amber-500 shadow-sm' : 'bg-amber-50/70 text-amber-700 border-amber-200 hover:bg-amber-100'}">
+          <i class="fa-solid fa-bookmark text-xs"></i>
+          <span>備選清單</span>${backlogBadge}
+        </button>`;
+
+      document.getElementById('day-tabs').innerHTML = dayBtns;
     }
 
     function selectDay(day) {
       currentDay = Number(day);
-      renderDayTabs();
+      renderTabs();
       renderTimeline();
     }
 
     function handlePrimaryAdd() {
-      if (Number(currentDay) === -2) openExpenseModal();
-      else if (Number(currentDay) === -3) openChecklistModal();
-      else openItemModal(null, currentDay);
+      if (Number(currentDay) === -2) {
+        openExpenseModal();
+      } else if (Number(currentDay) === -3) {
+        openChecklistModal();
+      } else {
+        openItemModal();
+      }
     }
 
+    // =========================================================================
+    // 7. 時間軸、備選清單、重要資訊、分帳與行前清單渲染
+    // =========================================================================
     function renderTimeline() {
       if (!currentTrip) return;
       const container = document.getElementById('items-timeline');
-      const items = allItemsCache.filter(i => String(i.trip_id) === String(currentTrip.id) && Number(i.day) === Number(currentDay));
 
-      // 分帳記帳頁 (day = -2)
       if (Number(currentDay) === -2) {
-        renderExpenseView(container, items);
+        renderExpensesView(container);
         return;
       }
-
-      // 行前清單頁 (day = -3)
       if (Number(currentDay) === -3) {
-        renderChecklistView(container, items);
+        renderChecklistView(container);
         return;
       }
 
-      // 備選清單 (day = 0) 或 重要資訊 (day = -1) 的分類篩選列
+      const dayItems = allItemsCache
+        .filter(i => String(i.trip_id) === String(currentTrip.id) && Number(i.day) === Number(currentDay))
+        .sort((a, b) => (formatTime(a.time) || '99:99').localeCompare(formatTime(b.time) || '99:99'));
+
+      // 分類篩選列（僅備選清單與重要資訊顯示）
       let categoryBarHtml = '';
-      let filtered = items;
+      let filtered = dayItems;
+
       if (Number(currentDay) === 0) {
-        categoryBarHtml = `<div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
-          ${BACKLOG_CATEGORIES.map(cat => `
-            <button type="button" onclick="setBacklogCategory('${cat}')"
-              class="px-3 py-1.5 rounded-full text-xs font-semibold border transition shrink-0 ${currentBacklogCategory === cat ? 'bg-amber-500 text-white border-amber-500' : 'bg-white text-slate-600 border-slate-200 hover:border-amber-300'}">
-              ${cat}
-            </button>`).join('')}
-        </div>`;
-        if (currentBacklogCategory !== '全部') {
-          filtered = items.filter(it => (parseItemMeta(it.notes).meta.cat || '其他') === currentBacklogCategory);
+        const cats = ['全部', ...BACKLOG_CATEGORIES];
+        categoryBarHtml = `
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+            ${cats.map(cat => {
+              const active = selectedBacklogCat === cat;
+              return `<button type="button" onclick="setBacklogCategory('${escapeHtml(cat)}')"
+                class="px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap border transition ${active ? 'bg-amber-500 text-white border-amber-500' : 'bg-white text-slate-600 border-slate-200 hover:border-amber-300'}">${escapeHtml(cat)}</button>`;
+            }).join('')}
+          </div>`;
+        if (selectedBacklogCat !== '全部') {
+          filtered = dayItems.filter(i => (parseItemMeta(i.notes).meta.cat || '其他') === selectedBacklogCat);
         }
       } else if (Number(currentDay) === -1) {
-        categoryBarHtml = `<div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
-          ${INFO_CATEGORIES.map(cat => `
-            <button type="button" onclick="setInfoCategory('${cat}')"
-              class="px-3 py-1.5 rounded-full text-xs font-semibold border transition shrink-0 ${currentInfoCategory === cat ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-300'}">
-              ${cat}
-            </button>`).join('')}
-        </div>`;
-        if (currentInfoCategory !== '全部') {
-          filtered = items.filter(it => (parseItemMeta(it.notes).meta.cat || '其他') === currentInfoCategory);
+        const cats = ['全部', ...INFO_CATEGORIES];
+        categoryBarHtml = `
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+            ${cats.map(cat => {
+              const active = selectedInfoCat === cat;
+              return `<button type="button" onclick="setInfoCategory('${escapeHtml(cat)}')"
+                class="px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap border transition ${active ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-300'}">${escapeHtml(cat)}</button>`;
+            }).join('')}
+          </div>`;
+        if (selectedInfoCat !== '全部') {
+          filtered = dayItems.filter(i => (parseItemMeta(i.notes).meta.cat || '其他') === selectedInfoCat);
         }
-      } else {
-        // 每日行程依時間排序（沒有時間排在後面）
-        filtered = [...items].sort((a, b) => {
-          const ta = formatTime(a.time) || '99:99';
-          const tb = formatTime(b.time) || '99:99';
-          return ta.localeCompare(tb);
-        });
       }
 
       if (filtered.length === 0) {
-        const emptyMsg = Number(currentDay) === 0
-          ? '此分類還沒有備選景點，點擊上方「新增備選」收集想去的美食或景點！'
+        const emptyTitle = Number(currentDay) === 0
+          ? '此分類尚無備選景點'
           : Number(currentDay) === -1
-            ? '還沒有重要資訊，可新增機票、訂房代號、天氣或緊急聯絡方式。'
-            : `Day ${currentDay} 尚未安排景點，點擊上方「新增景點」開始規劃！`;
+            ? '尚無重要資訊紀錄'
+            : `Day ${currentDay} 尚未安排行程`;
+        const emptySub = Number(currentDay) === 0
+          ? '點擊上方「新增備選」先收藏想去的餐廳或景點！'
+          : Number(currentDay) === -1
+            ? '可在此統一記錄機票航班、天氣預報、保險或住宿訂位代號。'
+            : '點擊上方「新增景點」或從備選清單加入行程吧！';
         container.innerHTML = categoryBarHtml + `
-          <div class="bg-white rounded-3xl border border-dashed border-slate-300 p-10 text-center">
-            <i class="fa-regular fa-compass text-3xl text-slate-300 mb-2"></i>
-            <p class="text-sm font-medium text-slate-500">${emptyMsg}</p>
+          <div class="bg-white rounded-3xl p-8 text-center border border-dashed border-slate-300 space-y-1.5">
+            <p class="font-bold text-slate-600 text-sm">${emptyTitle}</p>
+            <p class="text-xs text-slate-400">${emptySub}</p>
           </div>`;
         return;
       }
@@ -1338,18 +1405,35 @@
           ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${Number(currentDay) === -1 ? 'bg-indigo-50 text-indigo-700' : 'bg-amber-50 text-amber-700'}">${escapeHtml(meta.cat)}</span>`
           : '';
 
-        // 相鄰兩景點間的 Google Maps 路線導航快捷鈕（僅每日行程且兩者皆有地點時）
+        // 相鄰兩景點間的 Google Maps 路線規劃快捷列（可選大眾運輸 / 步行 / 開車）
         let routeBtnHtml = '';
         if (Number(currentDay) > 0 && idx < filtered.length - 1) {
-          const nextLoc = String(filtered[idx + 1].location || '').trim();
-          if (loc && nextLoc) {
+          const nextItem = filtered[idx + 1];
+          const originQ = extractRouteQuery(item);
+          const destQ = extractRouteQuery(nextItem);
+          if (originQ && destQ) {
             routeBtnHtml = `
-              <div class="flex justify-center -my-1">
-                <a href="${buildDirectionsUrl(loc, nextLoc)}" target="_blank" rel="noopener noreferrer"
-                  class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 hover:bg-blue-50 text-[11px] font-medium text-slate-600 hover:text-blue-600 border border-slate-200 transition">
-                  <i class="fa-solid fa-route text-[10px]"></i>
-                  <span>路線導航：${escapeHtml(item.title)} → ${escapeHtml(filtered[idx + 1].title)}</span>
-                </a>
+              <div class="flex flex-col items-center -my-1.5 select-none">
+                <div class="w-px h-2.5 bg-slate-200"></div>
+                <div class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-slate-200/90 shadow-2xs text-[11px]">
+                  <span class="text-slate-400 font-medium pl-0.5 pr-1 flex items-center gap-1">
+                    <i class="fa-solid fa-route text-blue-500 text-[10px]"></i>
+                    <span>路線</span>
+                  </span>
+                  <a href="${buildDirectionsUrl(originQ, destQ, 'transit')}" target="_blank" rel="noopener noreferrer"
+                    class="px-2 py-0.5 rounded-full bg-slate-50 hover:bg-blue-50 text-slate-600 hover:text-blue-600 font-medium transition flex items-center gap-1" title="大眾運輸路線">
+                    <i class="fa-solid fa-train-subway text-[10px]"></i><span>搭車</span>
+                  </a>
+                  <a href="${buildDirectionsUrl(originQ, destQ, 'walking')}" target="_blank" rel="noopener noreferrer"
+                    class="px-2 py-0.5 rounded-full bg-slate-50 hover:bg-emerald-50 text-slate-600 hover:text-emerald-600 font-medium transition flex items-center gap-1" title="步行路線">
+                    <i class="fa-solid fa-person-walking text-[10px]"></i><span>步行</span>
+                  </a>
+                  <a href="${buildDirectionsUrl(originQ, destQ, 'driving')}" target="_blank" rel="noopener noreferrer"
+                    class="px-2 py-0.5 rounded-full bg-slate-50 hover:bg-indigo-50 text-slate-600 hover:text-indigo-600 font-medium transition flex items-center gap-1" title="開車路線">
+                    <i class="fa-solid fa-car text-[10px]"></i><span>開車</span>
+                  </a>
+                </div>
+                <div class="w-px h-2.5 bg-slate-200"></div>
               </div>`;
           }
         }
@@ -1358,19 +1442,21 @@
           ? '<i class="fa-solid fa-arrow-up-right-from-square mr-1.5"></i>開啟相關連結'
           : '<i class="fa-solid fa-diamond-turn-right mr-1.5"></i>開啟 Google Map 導航';
 
+        const hasActionRow = Boolean(mapUrl) || Number(currentDay) === 0;
+
         return `
-          <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-sm hover:border-blue-300 transition space-y-2.5">
+          <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-2xs hover:border-blue-300 hover:shadow-sm transition">
             <div class="flex items-start justify-between gap-2">
-              <div class="space-y-1 min-w-0">
+              <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-2 flex-wrap">
-                  ${timeStr && Number(currentDay) > 0 ? `<span class="text-xs font-bold px-2.5 py-0.5 rounded-lg bg-blue-50 text-blue-700"><i class="fa-regular fa-clock mr-1"></i>${timeStr}</span>` : ''}
+                  ${timeStr && Number(currentDay) > 0 ? `<span class="text-xs font-bold px-2.5 py-0.5 rounded-lg bg-blue-50 text-blue-700 inline-flex items-center"><i class="fa-regular fa-clock mr-1"></i>${timeStr}</span>` : ''}
                   ${catTag}
-                  <h4 class="font-bold text-slate-900 text-base break-words">${escapeHtml(item.title || inferTitleFromUrl(loc))}</h4>
+                  <h4 class="font-bold text-slate-900 text-[15px] sm:text-base leading-snug break-words">${escapeHtml(item.title || inferTitleFromUrl(loc))}</h4>
                 </div>
-                ${loc && !isUrl ? `<p class="text-xs text-slate-500 break-all"><i class="fa-solid fa-location-dot text-slate-400 mr-1"></i>${escapeHtml(loc)}</p>` : ''}
+                ${loc && !isUrl ? `<p class="text-xs text-slate-500 mt-1.5 flex items-center gap-1.5 break-all"><i class="fa-solid fa-location-dot text-slate-400 shrink-0"></i><span>${escapeHtml(loc)}</span></p>` : ''}
               </div>
 
-              <div class="flex items-center gap-0.5 shrink-0">
+              <div class="flex items-center gap-0.5 shrink-0 -mr-1 -mt-1">
                 ${Number(currentDay) > 0 && idx > 0 ? `<button type="button" onclick="moveItemOrder('${escapeHtml(item.id)}', -1)" class="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition" title="上移"><i class="fa-solid fa-arrow-up text-xs"></i></button>` : ''}
                 ${Number(currentDay) > 0 && idx < filtered.length - 1 ? `<button type="button" onclick="moveItemOrder('${escapeHtml(item.id)}', 1)" class="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition" title="下移"><i class="fa-solid fa-arrow-down text-xs"></i></button>` : ''}
                 <button type="button" onclick="openItemModal('${escapeHtml(item.id)}')" class="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition" title="編輯"><i class="fa-solid fa-pen text-xs"></i></button>
@@ -1378,124 +1464,495 @@
               </div>
             </div>
 
-            ${text ? `<p class="text-sm text-slate-600 whitespace-pre-line bg-slate-50 rounded-2xl p-3 border border-slate-100">${escapeHtml(text)}</p>` : ''}
+            ${text ? `
+              <div class="mt-2.5 flex items-start gap-2 pl-3 py-0.5 border-l-2 border-blue-200/80 text-[13px] leading-relaxed text-slate-600">
+                <i class="fa-regular fa-note-sticky text-slate-400 text-xs mt-1 shrink-0"></i>
+                <p class="whitespace-pre-line break-words min-w-0">${escapeHtml(text)}</p>
+              </div>` : ''}
 
-            <div class="flex flex-wrap items-center gap-2 pt-0.5">
-              ${mapUrl ? `<a href="${mapUrl}" target="_blank" rel="noopener noreferrer"
-                class="inline-flex items-center px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold transition">
-                ${navBtnText}
-              </a>` : ''}
-              ${Number(currentDay) === 0 ? `<button type="button" onclick="promoteBacklogItem('${escapeHtml(item.id)}')"
-                class="inline-flex items-center px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold transition">
-                <i class="fa-solid fa-calendar-plus mr-1.5"></i>加入行程
-              </button>` : ''}
-            </div>
+            ${hasActionRow ? `
+              <div class="flex flex-wrap items-center gap-2 mt-3 pt-2.5 border-t border-slate-100">
+                ${mapUrl ? `<a href="${mapUrl}" target="_blank" rel="noopener noreferrer"
+                  class="inline-flex items-center px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold transition">
+                  ${navBtnText}
+                </a>` : ''}
+                ${Number(currentDay) === 0 ? `<button type="button" onclick="promoteBacklogItem('${escapeHtml(item.id)}')"
+                  class="inline-flex items-center px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold transition">
+                  <i class="fa-solid fa-calendar-plus mr-1.5"></i>加入行程
+                </button>` : ''}
+              </div>` : ''}
           </div>
           ${routeBtnHtml}`;
       }).join('');
 
-      container.innerHTML = categoryBarHtml + cardsHtml;
+      // 每日行程上方加入「自選路線規劃」工具列
+      let dayRouteToolbar = '';
+      if (Number(currentDay) > 0 && filtered.length >= 1) {
+        dayRouteToolbar = `
+          <div class="flex items-center justify-between gap-2 px-1">
+            <span class="text-xs font-medium text-slate-400">Day ${currentDay} 共 ${filtered.length} 個行程</span>
+            <button type="button" onclick="openRouteModal()"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-blue-50 text-blue-600 border border-blue-200/80 text-xs font-semibold shadow-2xs transition">
+              <i class="fa-solid fa-route"></i>
+              <span>自選路線規劃</span>
+            </button>
+          </div>`;
+      }
+
+      container.innerHTML = categoryBarHtml + dayRouteToolbar + cardsHtml;
+    }
+
+    // -------------------------------------------------------------------------
+    // 自選起終點 / 整日路線規劃 Modal 控制
+    // -------------------------------------------------------------------------
+    function getCurrentDaySortedItems() {
+      if (!currentTrip || Number(currentDay) <= 0) return [];
+      return allItemsCache
+        .filter(i => String(i.trip_id) === String(currentTrip.id) && Number(i.day) === Number(currentDay))
+        .sort((a, b) => (formatTime(a.time) || '99:99').localeCompare(formatTime(b.time) || '99:99'));
+    }
+
+    function openRouteModal() {
+      const dayItems = getCurrentDaySortedItems();
+      if (dayItems.length === 0) {
+        showToast('本日尚無景點可規劃路線', 'info');
+        return;
+      }
+
+      const originSel = document.getElementById('route-origin');
+      const destSel = document.getElementById('route-dest');
+
+      const itemOpts = dayItems.map((it, i) => {
+        const timePrefix = formatTime(it.time) ? `${formatTime(it.time)} ` : `${i + 1}. `;
+        const label = `${timePrefix}${it.title || inferTitleFromUrl(it.location)}`;
+        return `<option value="${escapeHtml(it.id)}">${escapeHtml(label)}</option>`;
+      }).join('');
+
+      originSel.innerHTML = `<option value="__CURRENT__">📍 我的目前位置</option>${itemOpts}`;
+      destSel.innerHTML = itemOpts;
+
+      if (dayItems.length >= 2) {
+        originSel.value = dayItems[0].id;
+        destSel.value = dayItems[1].id;
+      } else {
+        originSel.value = '__CURRENT__';
+        destSel.value = dayItems[0].id;
+      }
+
+      const fullDayWrap = document.getElementById('route-fullday-wrap');
+      const fullDayLabel = document.getElementById('route-fullday-label');
+      if (dayItems.length >= 2) {
+        fullDayWrap.classList.remove('hidden');
+        fullDayLabel.textContent = `一次串連 Day ${currentDay} 全部 ${dayItems.length} 個景點`;
+      } else {
+        fullDayWrap.classList.add('hidden');
+      }
+
+      selectRouteMode(selectedRouteMode);
+      document.getElementById('route-modal').classList.remove('hidden');
+    }
+
+    function selectRouteMode(mode) {
+      selectedRouteMode = mode;
+      document.querySelectorAll('.route-mode-btn').forEach(btn => {
+        const active = btn.dataset.mode === mode;
+        btn.className = active
+          ? 'route-mode-btn py-2.5 px-2 rounded-xl border border-blue-600 bg-blue-50 text-blue-700 text-xs font-semibold flex flex-col items-center gap-1 transition shadow-2xs'
+          : 'route-mode-btn py-2.5 px-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:border-blue-300 text-xs font-semibold flex flex-col items-center gap-1 transition';
+      });
+    }
+
+    function swapRoutePoints() {
+      const originSel = document.getElementById('route-origin');
+      const destSel = document.getElementById('route-dest');
+      if (originSel.value === '__CURRENT__') {
+        showToast('「我的目前位置」無法設為終點', 'info');
+        return;
+      }
+      const temp = originSel.value;
+      originSel.value = destSel.value;
+      destSel.value = temp;
+    }
+
+    function launchSelectedRoute() {
+      const originId = document.getElementById('route-origin').value;
+      const destId = document.getElementById('route-dest').value;
+      if (originId === destId) {
+        showToast('起點與終點相同，請選擇不同景點', 'error');
+        return;
+      }
+      const originQ = originId === '__CURRENT__'
+        ? '__CURRENT__'
+        : extractRouteQuery(allItemsCache.find(i => String(i.id) === String(originId)));
+      const destQ = extractRouteQuery(allItemsCache.find(i => String(i.id) === String(destId)));
+
+      if (!destQ) {
+        showToast('無法辨識終點名稱或地址', 'error');
+        return;
+      }
+      const url = buildDirectionsUrl(originQ, destQ, selectedRouteMode);
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
+    function launchFullDayRoute() {
+      const dayItems = getCurrentDaySortedItems();
+      const queries = dayItems.map(extractRouteQuery).filter(Boolean);
+      if (queries.length < 2) {
+        showToast('至少需要 2 個景點才能串連整日路線', 'info');
+        return;
+      }
+      const origin = queries[0];
+      const dest = queries[queries.length - 1];
+      const waypoints = queries.slice(1, -1);
+      // Google Maps 多點 waypoints 不支援 transit，自動改用 driving
+      const mode = selectedRouteMode === 'transit' ? 'driving' : selectedRouteMode;
+      const url = buildDirectionsUrl(origin, dest, mode, waypoints);
+      window.open(url, '_blank', 'noopener,noreferrer');
     }
 
     function setBacklogCategory(cat) {
-      currentBacklogCategory = cat;
+      selectedBacklogCat = cat;
       renderTimeline();
     }
 
     function setInfoCategory(cat) {
-      currentInfoCategory = cat;
+      selectedInfoCat = cat;
       renderTimeline();
     }
 
-    // 上下調整每日景點順序（透過交換時間與陣列位置）
-    async function moveItemOrder(itemId, direction) {
-      const dayItems = allItemsCache
-        .filter(i => String(i.trip_id) === String(currentTrip.id) && Number(i.day) === Number(currentDay))
-        .sort((a, b) => (formatTime(a.time) || '99:99').localeCompare(formatTime(b.time) || '99:99'));
-      const idx = dayItems.findIndex(i => String(i.id) === String(itemId));
-      const swapIdx = idx + direction;
-      if (idx < 0 || swapIdx < 0 || swapIdx >= dayItems.length) return;
-
-      const a = dayItems[idx];
-      const b = dayItems[swapIdx];
-      const tempTime = a.time;
-      a.time = b.time;
-      b.time = tempTime;
-
-      // 若兩者時間相同，交換快取中的順序
-      const idxA = allItemsCache.findIndex(x => String(x.id) === String(a.id));
-      const idxB = allItemsCache.findIndex(x => String(x.id) === String(b.id));
-      if (idxA >= 0 && idxB >= 0) {
-        allItemsCache[idxA] = b;
-        allItemsCache[idxB] = a;
+    // -------------------------------------------------------------------------
+    // 分帳記帳檢視 (day = -2)
+    // -------------------------------------------------------------------------
+    function renderExpensesView(container) {
+      const expItems = allItemsCache.filter(i => String(i.trip_id) === String(currentTrip.id) && Number(i.day) === -2);
+      if (expItems.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-3xl p-8 text-center border border-dashed border-slate-300 space-y-1.5">
+            <p class="font-bold text-slate-600 text-sm">尚無分帳記帳紀錄</p>
+            <p class="text-xs text-slate-400">點擊上方「新增記帳」，系統會自動幫大家計算誰該給誰多少錢！</p>
+          </div>`;
+        return;
       }
 
-      saveTripsCache();
-      renderTimeline();
-      showToast('已調整順序，背景同步中...', 'success');
+      // 依幣別分組計算餘額與轉帳建議
+      const byCurrency = {};
+      expItems.forEach(item => {
+        const { meta } = parseItemMeta(item.notes);
+        const cur = meta.currency || 'TWD';
+        const amount = Number(meta.amount) || 0;
+        const payer = String(meta.payer || '').toLowerCase();
+        const split = Array.isArray(meta.split) && meta.split.length ? meta.split.map(s => String(s).toLowerCase()) : [payer];
 
-      try {
-        await Promise.all([
-          callApi({ action: 'saveItem', item: a }),
-          callApi({ action: 'saveItem', item: b })
-        ]);
-      } catch (e) {
-        showToast('同步順序失敗', 'error');
+        if (!byCurrency[cur]) byCurrency[cur] = { total: 0, balances: {} };
+        byCurrency[cur].total += amount;
+        if (payer) byCurrency[cur].balances[payer] = (byCurrency[cur].balances[payer] || 0) + amount;
+        const share = amount / split.length;
+        split.forEach(m => {
+          byCurrency[cur].balances[m] = (byCurrency[cur].balances[m] || 0) - share;
+        });
+      });
+
+      const summaryBlocks = Object.keys(byCurrency).map(cur => {
+        const data = byCurrency[cur];
+        const entries = Object.entries(data.balances).filter(([, v]) => Math.abs(v) >= 0.5);
+        const pills = entries.map(([email, bal]) => {
+          const rounded = Math.round(Math.abs(bal));
+          const isPositive = bal > 0;
+          return `
+            <div class="flex items-center justify-between gap-3 px-3 py-1.5 rounded-xl text-xs font-semibold ${isPositive ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">
+              <span>${escapeHtml(getDisplayName(email))}</span>
+              <span>${cur} ${isPositive ? '應收回' : '應付'} ${rounded.toLocaleString()}</span>
+            </div>`;
+        }).join('');
+
+        // 貪婪演算法產生「誰轉給誰」明細
+        const debtors = entries.filter(([, v]) => v < -0.5).map(([e, v]) => ({ e, amt: -v })).sort((a, b) => b.amt - a.amt);
+        const creditors = entries.filter(([, v]) => v > 0.5).map(([e, v]) => ({ e, amt: v })).sort((a, b) => b.amt - a.amt);
+        const transfers = [];
+        let di = 0, ci = 0;
+        while (di < debtors.length && ci < creditors.length) {
+          const pay = Math.min(debtors[di].amt, creditors[ci].amt);
+          if (pay >= 0.5) {
+            transfers.push(`<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700"><strong>${escapeHtml(getDisplayName(debtors[di].e))}</strong> <i class="fa-solid fa-arrow-right text-[10px] text-slate-400"></i> <strong>${escapeHtml(getDisplayName(creditors[ci].e))}</strong> <span class="text-emerald-700 font-bold">${cur} ${Math.round(pay).toLocaleString()}</span></span>`);
+          }
+          debtors[di].amt -= pay;
+          creditors[ci].amt -= pay;
+          if (debtors[di].amt < 0.5) di++;
+          if (creditors[ci].amt < 0.5) ci++;
+        }
+
+        return `
+          <div class="space-y-2 pt-2 first:pt-0 first:border-0 border-t border-emerald-100">
+            <p class="text-xs font-bold text-slate-700">${cur} 結算（總花費 ${Math.round(data.total).toLocaleString()}）</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${pills || '<span class="text-xs text-slate-400">已結清</span>'}</div>
+            ${transfers.length ? `<div class="flex flex-wrap gap-1.5 pt-1">${transfers.join('')}</div>` : ''}
+          </div>`;
+      }).join('');
+
+      const listHtml = expItems.map(item => {
+        const { meta, text } = parseItemMeta(item.notes);
+        const cur = meta.currency || 'TWD';
+        const amount = Number(meta.amount) || 0;
+        const payerName = getDisplayName(meta.payer);
+        const splitNames = (meta.split || []).map(getDisplayName).join('、');
+
+        return `
+          <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs flex items-start justify-between gap-3">
+            <div class="min-w-0 space-y-1">
+              <h4 class="font-bold text-slate-900 text-sm sm:text-base break-words">${escapeHtml(item.title)}</h4>
+              <p class="text-xs text-slate-500">${escapeHtml(payerName)} 先墊 · ${(meta.split || []).length} 人分攤${splitNames ? `（${escapeHtml(splitNames)}）` : ''}</p>
+              ${text ? `<p class="text-xs text-slate-400">${escapeHtml(text)}</p>` : ''}
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <span class="font-bold text-emerald-700 text-sm sm:text-base mr-1">${cur} ${amount.toLocaleString()}</span>
+              <button type="button" onclick="openExpenseModal('${escapeHtml(item.id)}')" class="p-2 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition" title="編輯"><i class="fa-solid fa-pen text-xs"></i></button>
+              <button type="button" onclick="deleteItem('${escapeHtml(item.id)}')" class="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition" title="刪除"><i class="fa-solid fa-trash-can text-xs"></i></button>
+            </div>
+          </div>`;
+      }).join('');
+
+      container.innerHTML = `
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-emerald-200/90 shadow-2xs space-y-3">
+          <div class="flex items-center gap-2 text-emerald-700 font-bold text-sm">
+            <i class="fa-solid fa-scale-balanced"></i><span>自動分帳結算</span>
+          </div>
+          ${summaryBlocks}
+        </div>
+        ${listHtml}`;
+    }
+
+    // -------------------------------------------------------------------------
+    // 行前清單檢視 (day = -3)
+    // -------------------------------------------------------------------------
+    function renderChecklistView(container) {
+      const items = allItemsCache.filter(i => String(i.trip_id) === String(currentTrip.id) && Number(i.day) === -3);
+      if (items.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-3xl p-8 text-center border border-dashed border-slate-300 space-y-1.5">
+            <p class="font-bold text-slate-600 text-sm">尚無行前打包清單</p>
+            <p class="text-xs text-slate-400">可加入護照、網卡、轉接頭、常備藥或 Visit Japan Web 等提醒事項。</p>
+          </div>`;
+        return;
       }
+
+      const doneCount = items.filter(i => Boolean(parseItemMeta(i.notes).meta.done)).length;
+      const pct = Math.round((doneCount / items.length) * 100);
+
+      const listHtml = items.map(item => {
+        const { meta, text } = parseItemMeta(item.notes);
+        const done = Boolean(meta.done);
+        return `
+          <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200/90 shadow-2xs flex items-center justify-between gap-3">
+            <button type="button" onclick="toggleChecklistItem('${escapeHtml(item.id)}')" class="flex items-center gap-3 min-w-0 flex-1 text-left">
+              <span class="w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 transition ${done ? 'bg-teal-600 border-teal-600 text-white' : 'border-slate-300 bg-white text-transparent'}">
+                <i class="fa-solid fa-check text-xs"></i>
+              </span>
+              <div class="min-w-0">
+                <p class="font-semibold text-sm sm:text-base break-words ${done ? 'line-through text-slate-400' : 'text-slate-800'}">${escapeHtml(item.title)}</p>
+                ${text ? `<p class="text-xs text-slate-400 truncate">${escapeHtml(text)}</p>` : ''}
+              </div>
+            </button>
+            <button type="button" onclick="deleteItem('${escapeHtml(item.id)}')" class="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition shrink-0" title="刪除">
+              <i class="fa-solid fa-trash-can text-xs"></i>
+            </button>
+          </div>`;
+      }).join('');
+
+      container.innerHTML = `
+        <div class="bg-white rounded-2xl p-4 border border-teal-200/80 shadow-2xs space-y-2">
+          <div class="flex items-center justify-between text-xs font-semibold">
+            <span class="text-teal-700"><i class="fa-solid fa-clipboard-check mr-1.5"></i>準備進度：${doneCount} / ${items.length} 項</span>
+            <span class="text-teal-600">${pct}%</span>
+          </div>
+          <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+            <div class="h-full bg-teal-500 rounded-full transition-all duration-300" style="width:${pct}%"></div>
+          </div>
+        </div>
+        ${listHtml}`;
     }
 
     // =========================================================================
-    // 7. 景點 / 備選 / 重要資訊 Modal 與 CRUD
+    // 8. 行程、景點、分帳、行前清單 CRUD（含樂觀更新）
     // =========================================================================
+    function openTripModal(trip = null) {
+      if (!isAdmin()) {
+        showToast('僅管理員可建立或修改行程設定', 'error');
+        return;
+      }
+      document.getElementById('trip-modal-title').textContent = trip ? '行程設定與權限管理' : '新增旅遊行程';
+      document.getElementById('trip-id').value = trip ? trip.id : '';
+      document.getElementById('trip-title').value = trip ? trip.title : '';
+      document.getElementById('trip-start').value = trip ? formatDate(trip.start_date) : '';
+      document.getElementById('trip-end').value = trip ? formatDate(trip.end_date) : '';
+      document.getElementById('trip-members').value = trip ? trip.members.join(', ') : currentUser.email;
+
+      renderTripMemberPicker();
+      document.getElementById('trip-modal').classList.remove('hidden');
+    }
+
+    function renderTripMemberPicker() {
+      const picker = document.getElementById('trip-member-picker');
+      const chipsEl = document.getElementById('trip-member-chips');
+      const emails = Object.keys(usersDirectory).filter(e => (usersDirectory[e].status || 'active') !== 'pending');
+      if (!emails.length) {
+        picker.classList.add('hidden');
+        return;
+      }
+      picker.classList.remove('hidden');
+      const currentList = document.getElementById('trip-members').value
+        .split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+
+      chipsEl.innerHTML = emails.map(email => {
+        const selected = currentList.includes(email);
+        return `
+          <button type="button" onclick="toggleTripMemberChip('${escapeHtml(email)}')"
+            class="px-2.5 py-1 rounded-full text-xs font-medium border transition ${selected ? 'bg-blue-600 text-white border-blue-600' : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-blue-300'}">
+            ${selected ? '<i class="fa-solid fa-check mr-1 text-[10px]"></i>' : '<i class="fa-solid fa-plus mr-1 text-[10px]"></i>'}${escapeHtml(getDisplayName(email))}
+          </button>`;
+      }).join('');
+    }
+
+    function toggleTripMemberChip(email) {
+      const textarea = document.getElementById('trip-members');
+      let list = textarea.value.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+      if (list.includes(email)) {
+        list = list.filter(e => e !== email);
+      } else {
+        list.push(email);
+      }
+      textarea.value = list.join(', ');
+      renderTripMemberPicker();
+    }
+
+    async function saveTrip(e) {
+      e.preventDefault();
+      if (!isAdmin()) return;
+
+      const id = document.getElementById('trip-id').value || ('trip_' + Date.now());
+      const title = document.getElementById('trip-title').value.trim();
+      const start_date = formatDate(document.getElementById('trip-start').value);
+      const end_date = formatDate(document.getElementById('trip-end').value);
+
+      if (end_date < start_date) {
+        showToast('結束日期不能早於出發日期', 'error');
+        return;
+      }
+
+      let members = document.getElementById('trip-members').value
+        .split(',').map(m => m.trim().toLowerCase()).filter(Boolean);
+      const existing = allTripsCache.find(t => String(t.id) === String(id));
+      const owner = existing ? existing.owner : currentUser.email;
+      if (owner && !members.includes(owner)) members.unshift(owner);
+      members = [...new Set(members)];
+
+      const tripObj = { id, title, start_date, end_date, owner, members };
+
+      // 樂觀更新前端畫面
+      const idx = allTripsCache.findIndex(t => String(t.id) === String(id));
+      if (idx >= 0) allTripsCache[idx] = tripObj;
+      else allTripsCache.push(tripObj);
+      saveLocalCache();
+      closeModal('trip-modal');
+
+      if (currentTrip && String(currentTrip.id) === String(id)) {
+        openTripDetail(tripObj, true);
+      } else {
+        renderTripsList();
+      }
+      showToast('行程已儲存，正在同步雲端...', 'success');
+
+      const res = await callApi({ action: 'saveTrip', trip: { ...tripObj, members: members.join(',') } });
+      if (!res.ok) {
+        showToast(res.error || '雲端儲存失敗，正在重新同步', 'error');
+        syncFromCloud(true);
+      }
+    }
+
+    async function deleteCurrentTrip() {
+      if (!currentTrip || !isAdmin()) return;
+      const label = document.getElementById('delete-trip-label');
+      if (!pendingDeleteTrip) {
+        pendingDeleteTrip = true;
+        if (label) label.classList.remove('hidden');
+        showToast('請再次點擊刪除按鈕以確認移除整個行程', 'info');
+        setTimeout(() => {
+          pendingDeleteTrip = false;
+          if (label) label.classList.add('hidden');
+        }, 4000);
+        return;
+      }
+
+      const tripId = currentTrip.id;
+      pendingDeleteTrip = false;
+      allTripsCache = allTripsCache.filter(t => String(t.id) !== String(tripId));
+      allItemsCache = allItemsCache.filter(i => String(i.trip_id) !== String(tripId));
+      saveLocalCache();
+      goHome();
+      showToast('行程已刪除', 'success');
+
+      const res = await callApi({ action: 'deleteTrip', tripId });
+      if (!res.ok) {
+        showToast(res.error || '雲端刪除失敗，正在還原', 'error');
+        syncFromCloud(true);
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 景點 / 備選清單 / 重要資訊 Modal 控制
+    // -------------------------------------------------------------------------
     function populateItemDaySelect(selectedDay) {
       const sel = document.getElementById('item-day');
-      const totalDays = getTripTotalDays(currentTrip);
-      let opts = '';
+      const totalDays = calcTripDays(currentTrip.start_date, currentTrip.end_date);
+      let html = '';
       for (let d = 1; d <= totalDays; d++) {
-        opts += `<option value="${d}">Day ${d}</option>`;
+        html += `<option value="${d}">Day ${d}</option>`;
       }
-      opts += '<option value="0">備選清單</option>';
-      opts += '<option value="-1">重要資訊</option>';
-      sel.innerHTML = opts;
+      html += `<option value="0">備選清單</option>`;
+      html += `<option value="-1">重要資訊</option>`;
+      sel.innerHTML = html;
       sel.value = String(selectedDay);
-      onItemDayChange();
     }
 
-    function onItemDayChange() {
-      const d = Number(document.getElementById('item-day').value);
-      const timeGrp = document.getElementById('item-time-group');
-      const catGrp = document.getElementById('item-category-group');
+    function onItemDayChange(presetCat = '') {
+      const dayVal = Number(document.getElementById('item-day').value);
+      const timeGroup = document.getElementById('item-time-group');
+      const catGroup = document.getElementById('item-category-group');
       const catSel = document.getElementById('item-category');
-      const locLbl = document.getElementById('item-location-label');
+      const titleLabel = document.getElementById('item-title-label');
+      const locLabel = document.getElementById('item-location-label');
 
-      if (d === 0 || d === -1) {
-        timeGrp.classList.add('hidden');
-        catGrp.classList.remove('hidden');
-        const list = (d === -1 ? INFO_CATEGORIES : BACKLOG_CATEGORIES).filter(c => c !== '全部');
-        const prev = catSel.value;
-        catSel.innerHTML = list.map(c => `<option value="${c}">${c}</option>`).join('');
-        if (list.includes(prev)) catSel.value = prev;
-        locLbl.textContent = d === -1 ? '相關網址 / 地點 (選填)' : '地點名稱 / 地址 / Google Map 連結';
+      if (dayVal > 0) {
+        timeGroup.classList.remove('hidden');
+        catGroup.classList.add('hidden');
+        titleLabel.textContent = '景點名稱 (若已貼 Google Map 連結可留空)';
+        locLabel.textContent = '地點名稱 / 地址 / Google Map 連結';
       } else {
-        timeGrp.classList.remove('hidden');
-        catGrp.classList.add('hidden');
-        locLbl.textContent = '地點名稱 / 地址 / Google Map 連結';
+        timeGroup.classList.add('hidden');
+        catGroup.classList.remove('hidden');
+        const list = dayVal === -1 ? INFO_CATEGORIES : BACKLOG_CATEGORIES;
+        catSel.innerHTML = list.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+        catSel.value = list.includes(presetCat) ? presetCat : list[0];
+        titleLabel.textContent = dayVal === -1 ? '資訊標題 (例如：去程機票、札幌天氣)' : '景點名稱 (若已貼 Google Map 連結可留空)';
+        locLabel.textContent = dayVal === -1 ? '相關網址 / 地址 (選填)' : '地點名稱 / 地址 / Google Map 連結';
       }
     }
 
     function openItemModal(itemId = null, forceDay = null) {
+      if (!currentTrip) return;
       const item = itemId ? allItemsCache.find(i => String(i.id) === String(itemId)) : null;
-      const targetDay = forceDay !== null ? Number(forceDay) : (item ? Number(item.day) : Number(currentDay));
+      const defaultDay = forceDay !== null ? forceDay : (item ? item.day : (Number(currentDay) >= -1 ? Number(currentDay) : 1));
+
+      populateItemDaySelect(defaultDay);
       const { meta, text } = parseItemMeta(item ? item.notes : '');
 
-      document.getElementById('item-modal-title').textContent = item ? '編輯項目' : (targetDay === 0 ? '新增備選景點' : targetDay === -1 ? '新增重要資訊' : '新增行程景點');
+      document.getElementById('item-modal-title').textContent = item ? '編輯項目' : (defaultDay === 0 ? '新增備選景點' : defaultDay === -1 ? '新增重要資訊' : '新增行程景點');
       document.getElementById('item-id').value = item ? item.id : '';
-      populateItemDaySelect(targetDay);
       document.getElementById('item-time').value = item ? formatTime(item.time) : '';
-      if (meta.cat) document.getElementById('item-category').value = meta.cat;
       document.getElementById('item-title').value = item ? item.title : '';
-      document.getElementById('item-location').value = item ? (item.location || '') : '';
-      document.getElementById('item-notes').value = text || '';
+      document.getElementById('item-location').value = item ? item.location : '';
+      document.getElementById('item-notes').value = text;
+
+      onItemDayChange(meta.cat || '');
       document.getElementById('item-modal').classList.remove('hidden');
     }
 
@@ -1506,7 +1963,9 @@
 
     async function saveItem(e) {
       e.preventDefault();
-      const id = document.getElementById('item-id').value || 'i' + Date.now();
+      if (!currentTrip) return;
+
+      const id = document.getElementById('item-id').value || ('item_' + Date.now());
       const day = Number(document.getElementById('item-day').value);
       const time = day > 0 ? formatTime(document.getElementById('item-time').value) : '';
       const location = document.getElementById('item-location').value.trim();
@@ -1514,183 +1973,126 @@
       const rawNotes = document.getElementById('item-notes').value.trim();
 
       if (!title && !location) {
-        showToast('請至少填寫「名稱」或「Google Map 連結/地點」', 'error');
+        showToast('請至少填寫「名稱」或貼上「Google Map 連結」', 'error');
         return;
       }
-      if (!title) title = inferTitleFromUrl(location);
+      if (!title && location) {
+        title = inferTitleFromUrl(location);
+      }
 
-      const meta = (day === 0 || day === -1) ? { cat: document.getElementById('item-category').value } : {};
-      const item = {
-        id,
-        trip_id: currentTrip.id,
-        day,
-        time,
-        title,
-        location,
-        notes: encodeItemMeta(meta, rawNotes)
-      };
+      const meta = {};
+      if (day <= 0) {
+        meta.cat = document.getElementById('item-category').value;
+      }
+      const notes = encodeItemMeta(meta, rawNotes);
+
+      const item = { id, trip_id: currentTrip.id, day, time, title, location, notes };
 
       const idx = allItemsCache.findIndex(i => String(i.id) === String(id));
       if (idx >= 0) allItemsCache[idx] = item;
       else allItemsCache.push(item);
-      saveTripsCache();
+
+      saveLocalCache();
       closeModal('item-modal');
       currentDay = day;
-      renderDayTabs();
+      renderTabs();
       renderTimeline();
-      showToast('已儲存！背景同步中...', 'success');
+      showToast('已儲存項目', 'success');
 
-      try {
-        const res = await callApi({ action: 'saveItem', item });
-        if (!res.ok) {
-          showToast(res.error || '同步失敗', 'error');
-          await loadTrips(true);
-        }
-      } catch (err) {
-        showToast('連線異常，雲端同步失敗', 'error');
+      const res = await callApi({ action: 'saveItem', item });
+      if (!res.ok) {
+        showToast(res.error || '雲端儲存失敗，正在同步最新資料', 'error');
+        syncFromCloud(true);
       }
     }
 
     async function deleteItem(itemId) {
+      if (!currentTrip) return;
       allItemsCache = allItemsCache.filter(i => String(i.id) !== String(itemId));
-      saveTripsCache();
-      renderDayTabs();
+      saveLocalCache();
+      renderTabs();
       renderTimeline();
-      showToast('已刪除，背景同步中...', 'success');
+      showToast('已移除項目', 'info');
 
-      try {
-        const res = await callApi({ action: 'deleteItem', item_id: itemId });
-        if (!res.ok) {
-          showToast(res.error || '刪除失敗', 'error');
-          await loadTrips(true);
-        }
-      } catch (err) {
-        showToast('連線異常，雲端同步失敗', 'error');
+      const res = await callApi({ action: 'deleteItem', itemId, tripId: currentTrip.id });
+      if (!res.ok) {
+        showToast(res.error || '雲端刪除失敗，正在還原', 'error');
+        syncFromCloud(true);
       }
     }
 
-    // =========================================================================
-    // 8. 分帳記帳 (day = -2) & 行前清單 (day = -3) & 匯率計算機
-    // =========================================================================
-    function renderExpenseView(container, items) {
-      if (items.length === 0) {
-        container.innerHTML = `
-          <div class="bg-white rounded-3xl border border-dashed border-emerald-300 p-10 text-center">
-            <i class="fa-solid fa-wallet text-3xl text-emerald-300 mb-2"></i>
-            <p class="text-sm font-medium text-slate-600">尚無分帳紀錄，點擊上方「新增記帳」開始記帳並自動結算！</p>
-          </div>`;
-        return;
+    // 上下對調同一天景點順序（自動交換時間）
+    async function moveItemOrder(itemId, direction) {
+      const sorted = getCurrentDaySortedItems();
+      const idx = sorted.findIndex(i => String(i.id) === String(itemId));
+      const targetIdx = idx + direction;
+      if (idx < 0 || targetIdx < 0 || targetIdx >= sorted.length) return;
+
+      const a = sorted[idx];
+      const b = sorted[targetIdx];
+      let timeA = formatTime(a.time);
+      let timeB = formatTime(b.time);
+
+      if (timeA === timeB) {
+        // 若兩者都沒有時間或時間相同，給予明確時間以便排序生效
+        const baseHour = 9 + Math.min(idx, targetIdx);
+        const t1 = `${String(baseHour).padStart(2, '0')}:00`;
+        const t2 = `${String(baseHour).padStart(2, '0')}:30`;
+        if (direction < 0) {
+          a.time = t1;
+          b.time = t2;
+        } else {
+          b.time = t1;
+          a.time = t2;
+        }
+      } else {
+        a.time = timeB;
+        b.time = timeA;
       }
 
-      // 依幣別分組計算淨額與轉帳建議
-      const byCurrency = {};
-      items.forEach(it => {
-        const { meta } = parseItemMeta(it.notes);
-        const cur = meta.currency || 'TWD';
-        const amt = Number(meta.amount || 0);
-        const payer = String(meta.payer || '').toLowerCase();
-        const splits = Array.isArray(meta.splitWith) && meta.splitWith.length > 0 ? meta.splitWith : [payer];
-        if (!byCurrency[cur]) byCurrency[cur] = { total: 0, balances: {} };
-        byCurrency[cur].total += amt;
-        byCurrency[cur].balances[payer] = (byCurrency[cur].balances[payer] || 0) + amt;
-        const share = amt / splits.length;
-        splits.forEach(m => {
-          const em = String(m).toLowerCase();
-          byCurrency[cur].balances[em] = (byCurrency[cur].balances[em] || 0) - share;
-        });
-      });
+      saveLocalCache();
+      renderTimeline();
 
-      const summaryBlocks = Object.entries(byCurrency).map(([cur, data]) => {
-        const entries = Object.entries(data.balances);
-        const pills = entries.map(([em, bal]) => {
-          const rounded = Math.round(bal * 10) / 10;
-          if (Math.abs(rounded) < 0.1) {
-            return `<div class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 text-xs font-medium flex justify-between gap-2"><span>${escapeHtml(getDisplayName(em))}</span><span>已結清</span></div>`;
-          }
-          const isPos = rounded > 0;
-          return `<div class="px-3 py-1.5 rounded-xl ${isPos ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'} text-xs font-semibold flex justify-between gap-2">
-            <span>${escapeHtml(getDisplayName(em))}</span>
-            <span>${cur} ${isPos ? '應收回' : '應付'} ${Math.abs(rounded).toLocaleString()}</span>
-          </div>`;
-        }).join('');
-
-        // 計算誰該給誰多少錢
-        const debtors = entries.filter(([, b]) => b < -0.1).map(([em, b]) => ({ em, amt: -b }));
-        const creditors = entries.filter(([, b]) => b > 0.1).map(([em, b]) => ({ em, amt: b }));
-        const transfers = [];
-        let di = 0, ci = 0;
-        while (di < debtors.length && ci < creditors.length) {
-          const pay = Math.min(debtors[di].amt, creditors[ci].amt);
-          if (pay >= 0.1) {
-            transfers.push(`${escapeHtml(getDisplayName(debtors[di].em))} → 給 ${escapeHtml(getDisplayName(creditors[ci].em))} <b>${cur} ${Math.round(pay * 10) / 10}</b>`);
-          }
-          debtors[di].amt -= pay;
-          creditors[ci].amt -= pay;
-          if (debtors[di].amt < 0.1) di++;
-          if (creditors[ci].amt < 0.1) ci++;
-        }
-
-        return `
-          <div class="space-y-2 pt-2 border-t border-emerald-100 first:border-t-0 first:pt-0">
-            <p class="text-xs font-bold text-slate-700">${cur} 結算（總花費 ${Math.round(data.total * 10) / 10}）</p>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${pills}</div>
-            ${transfers.length > 0 ? `<div class="text-xs text-slate-600 bg-emerald-50/60 rounded-xl px-3 py-2 space-y-1">
-              ${transfers.map(t => `<div><i class="fa-solid fa-arrow-right-arrow-left text-emerald-600 mr-1.5"></i>${t}</div>`).join('')}
-            </div>` : ''}
-          </div>`;
-      }).join('');
-
-      const listHtml = items.map(it => {
-        const { meta } = parseItemMeta(it.notes);
-        const cur = meta.currency || 'TWD';
-        const amt = Number(meta.amount || 0);
-        const payer = getDisplayName(meta.payer || '');
-        const splitCount = Array.isArray(meta.splitWith) ? meta.splitWith.length : 1;
-        return `
-          <div class="bg-white rounded-2xl p-4 border border-slate-200 flex items-center justify-between gap-3">
-            <div class="min-w-0">
-              <p class="font-bold text-slate-900 text-sm">${escapeHtml(it.title)}</p>
-              <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(payer)} 先墊 · ${splitCount} 人分攤${meta.memo ? ` · ${escapeHtml(meta.memo)}` : ''}</p>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <span class="font-bold text-emerald-700 text-sm">${cur} ${amt.toLocaleString()}</span>
-              <button type="button" onclick="openExpenseModal('${escapeHtml(it.id)}')" class="p-1.5 text-slate-400 hover:text-emerald-600 rounded-lg"><i class="fa-solid fa-pen text-xs"></i></button>
-              <button type="button" onclick="deleteItem('${escapeHtml(it.id)}')" class="p-1.5 text-slate-400 hover:text-red-600 rounded-lg"><i class="fa-solid fa-trash-can text-xs"></i></button>
-            </div>
-          </div>`;
-      }).join('');
-
-      container.innerHTML = `
-        <div class="bg-white rounded-3xl p-5 border border-emerald-200 shadow-sm space-y-3">
-          <h4 class="text-sm font-bold text-emerald-800 flex items-center gap-2"><i class="fa-solid fa-scale-balanced"></i>自動分帳結算</h4>
-          ${summaryBlocks}
-        </div>
-        <div class="space-y-2.5">${listHtml}</div>`;
+      const [r1, r2] = await Promise.all([
+        callApi({ action: 'saveItem', item: a }),
+        callApi({ action: 'saveItem', item: b })
+      ]);
+      if (!r1.ok || !r2.ok) {
+        showToast('調整順序同步失敗，正在重新整理', 'error');
+        syncFromCloud(true);
+      }
     }
 
+    // -------------------------------------------------------------------------
+    // 分帳記帳 CRUD
+    // -------------------------------------------------------------------------
     function openExpenseModal(itemId = null) {
+      if (!currentTrip) return;
       const item = itemId ? allItemsCache.find(i => String(i.id) === String(itemId)) : null;
-      const { meta } = parseItemMeta(item ? item.notes : '');
-      const members = [...new Set([...(currentTrip.members || []), currentUser.email])];
+      const { meta, text } = parseItemMeta(item ? item.notes : '');
 
-      document.getElementById('expense-modal-title').innerHTML = `<i class="fa-solid fa-wallet text-emerald-600 mr-2"></i>${item ? '編輯分帳記帳' : '新增分帳記帳'}`;
+      const members = [...new Set([...(currentTrip.members || []), currentUser.email])];
+      const payerSel = document.getElementById('exp-payer');
+      payerSel.innerHTML = members.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(getDisplayName(m))}</option>`).join('');
+
+      document.getElementById('expense-modal-title').innerHTML = item
+        ? '<i class="fa-solid fa-wallet text-emerald-600 mr-2"></i>編輯分帳記帳'
+        : '<i class="fa-solid fa-wallet text-emerald-600 mr-2"></i>新增分帳記帳';
       document.getElementById('exp-id').value = item ? item.id : '';
       document.getElementById('exp-title').value = item ? item.title : '';
       document.getElementById('exp-currency').value = meta.currency || 'TWD';
       document.getElementById('exp-amount').value = meta.amount || '';
-      document.getElementById('exp-memo').value = meta.memo || '';
+      payerSel.value = meta.payer || currentUser.email;
+      document.getElementById('exp-memo').value = text;
 
-      const payerSel = document.getElementById('exp-payer');
-      payerSel.innerHTML = members.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(getDisplayName(m))}</option>`).join('');
-      payerSel.value = meta.payer && members.includes(meta.payer) ? meta.payer : currentUser.email;
-
-      const selectedSplit = Array.isArray(meta.splitWith) && meta.splitWith.length > 0 ? meta.splitWith : members;
+      const selectedSplit = Array.isArray(meta.split) && meta.split.length ? meta.split : members;
       document.getElementById('exp-split-list').innerHTML = members.map(m => {
         const checked = selectedSplit.includes(m) ? 'checked' : '';
-        return `<label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium text-slate-700 cursor-pointer">
-          <input type="checkbox" class="exp-split-chk rounded text-emerald-600" value="${escapeHtml(m)}" ${checked}>
-          <span>${escapeHtml(getDisplayName(m))}</span>
-        </label>`;
+        return `
+          <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium cursor-pointer hover:border-emerald-400">
+            <input type="checkbox" name="exp-split" value="${escapeHtml(m)}" ${checked} class="accent-emerald-600 rounded">
+            <span>${escapeHtml(getDisplayName(m))}</span>
+          </label>`;
       }).join('');
 
       document.getElementById('expense-modal').classList.remove('hidden');
@@ -1698,92 +2100,44 @@
 
     async function saveExpense(e) {
       e.preventDefault();
-      const id = document.getElementById('exp-id').value || 'e' + Date.now();
+      if (!currentTrip) return;
+
+      const id = document.getElementById('exp-id').value || ('exp_' + Date.now());
       const title = document.getElementById('exp-title').value.trim();
       const currency = document.getElementById('exp-currency').value;
-      const amount = Number(document.getElementById('exp-amount').value);
+      const amount = parseFloat(document.getElementById('exp-amount').value);
       const payer = document.getElementById('exp-payer').value;
       const memo = document.getElementById('exp-memo').value.trim();
-      const splitWith = Array.from(document.querySelectorAll('.exp-split-chk:checked')).map(el => el.value);
+      const split = Array.from(document.querySelectorAll('input[name="exp-split"]:checked')).map(el => el.value);
 
-      if (splitWith.length === 0) {
+      if (!split.length) {
         showToast('請至少勾選一位分攤成員', 'error');
         return;
       }
 
-      const item = {
-        id,
-        trip_id: currentTrip.id,
-        day: -2,
-        time: '',
-        title,
-        location: '',
-        notes: encodeItemMeta({ currency, amount, payer, splitWith, memo }, '')
-      };
+      const notes = encodeItemMeta({ currency, amount, payer, split }, memo);
+      const item = { id, trip_id: currentTrip.id, day: -2, time: '', title, location: '', notes };
 
       const idx = allItemsCache.findIndex(i => String(i.id) === String(id));
       if (idx >= 0) allItemsCache[idx] = item;
       else allItemsCache.push(item);
-      saveTripsCache();
+
+      saveLocalCache();
       closeModal('expense-modal');
-      renderDayTabs();
+      renderTabs();
       renderTimeline();
-      showToast('已儲存記帳！背景同步中...', 'success');
+      showToast('已儲存分帳紀錄', 'success');
 
-      try {
-        const res = await callApi({ action: 'saveItem', item });
-        if (!res.ok) {
-          showToast(res.error || '儲存記帳失敗', 'error');
-          await loadTrips(true);
-        }
-      } catch (err) {
-        showToast('連線異常，雲端同步失敗', 'error');
+      const res = await callApi({ action: 'saveItem', item });
+      if (!res.ok) {
+        showToast(res.error || '雲端儲存失敗，正在同步', 'error');
+        syncFromCloud(true);
       }
     }
 
-    function renderChecklistView(container, items) {
-      if (items.length === 0) {
-        container.innerHTML = `
-          <div class="bg-white rounded-3xl border border-dashed border-teal-300 p-10 text-center">
-            <i class="fa-solid fa-list-check text-3xl text-teal-300 mb-2"></i>
-            <p class="text-sm font-medium text-slate-600">尚無行前清單項目，點擊上方「新增待辦」建立打包與行前確認清單！</p>
-          </div>`;
-        return;
-      }
-      const doneCount = items.filter(it => Boolean(parseItemMeta(it.notes).meta.done)).length;
-      const pct = Math.round((doneCount / items.length) * 100);
-
-      const listHtml = items.map(it => {
-        const { meta } = parseItemMeta(it.notes);
-        const done = Boolean(meta.done);
-        return `
-          <div class="bg-white rounded-2xl p-3.5 border border-slate-200 flex items-center justify-between gap-3">
-            <button type="button" onclick="toggleChecklistItem('${escapeHtml(it.id)}')" class="flex items-center gap-3 text-left flex-1 min-w-0">
-              <span class="w-6 h-6 rounded-lg flex items-center justify-center shrink-0 transition ${done ? 'bg-teal-600 text-white' : 'border-2 border-slate-300 text-transparent'}">
-                <i class="fa-solid fa-check text-xs"></i>
-              </span>
-              <div class="min-w-0">
-                <p class="text-sm font-semibold ${done ? 'line-through text-slate-400' : 'text-slate-800'}">${escapeHtml(it.title)}</p>
-                ${meta.memo ? `<p class="text-xs text-slate-400 truncate">${escapeHtml(meta.memo)}</p>` : ''}
-              </div>
-            </button>
-            <button type="button" onclick="deleteItem('${escapeHtml(it.id)}')" class="p-2 text-slate-400 hover:text-red-600 rounded-lg shrink-0"><i class="fa-solid fa-trash-can text-xs"></i></button>
-          </div>`;
-      }).join('');
-
-      container.innerHTML = `
-        <div class="bg-white rounded-3xl p-4 border border-teal-200 space-y-2">
-          <div class="flex items-center justify-between text-xs font-bold text-teal-800">
-            <span>行前準備進度</span>
-            <span>已完成 ${doneCount} / ${items.length} 項 (${pct}%)</span>
-          </div>
-          <div class="w-full h-2.5 bg-teal-50 rounded-full overflow-hidden">
-            <div class="h-full bg-teal-600 rounded-full transition-all duration-300" style="width:${pct}%"></div>
-          </div>
-        </div>
-        <div class="space-y-2">${listHtml}</div>`;
-    }
-
+    // -------------------------------------------------------------------------
+    // 行前清單 CRUD
+    // -------------------------------------------------------------------------
     function openChecklistModal() {
       document.getElementById('chk-title').value = '';
       document.getElementById('chk-notes').value = '';
@@ -1792,51 +2146,48 @@
 
     async function saveChecklistItem(e) {
       e.preventDefault();
-      const item = {
-        id: 'c' + Date.now(),
-        trip_id: currentTrip.id,
-        day: -3,
-        time: '',
-        title: document.getElementById('chk-title').value.trim(),
-        location: '',
-        notes: encodeItemMeta({ done: false, memo: document.getElementById('chk-notes').value.trim() }, '')
-      };
-      allItemsCache.push(item);
-      saveTripsCache();
-      closeModal('check-modal');
-      renderDayTabs();
-      renderTimeline();
-      showToast('已加入清單！背景同步中...', 'success');
+      if (!currentTrip) return;
 
-      try {
-        const res = await callApi({ action: 'saveItem', item });
-        if (!res.ok) {
-          showToast(res.error || '同步失敗', 'error');
-          await loadTrips(true);
-        }
-      } catch (err) {
-        showToast('連線異常，雲端同步失敗', 'error');
+      const id = 'chk_' + Date.now();
+      const title = document.getElementById('chk-title').value.trim();
+      const memo = document.getElementById('chk-notes').value.trim();
+      const notes = encodeItemMeta({ done: false }, memo);
+      const item = { id, trip_id: currentTrip.id, day: -3, time: '', title, location: '', notes };
+
+      allItemsCache.push(item);
+      saveLocalCache();
+      closeModal('check-modal');
+      renderTabs();
+      renderTimeline();
+      showToast('已加入行前清單', 'success');
+
+      const res = await callApi({ action: 'saveItem', item });
+      if (!res.ok) {
+        showToast(res.error || '雲端儲存失敗，正在同步', 'error');
+        syncFromCloud(true);
       }
     }
 
     async function toggleChecklistItem(itemId) {
-      const idx = allItemsCache.findIndex(i => String(i.id) === String(itemId));
-      if (idx < 0) return;
-      const item = { ...allItemsCache[idx] };
-      const { meta } = parseItemMeta(item.notes);
-      item.notes = encodeItemMeta({ ...meta, done: !meta.done }, '');
-      allItemsCache[idx] = item;
-      saveTripsCache();
+      const item = allItemsCache.find(i => String(i.id) === String(itemId));
+      if (!item) return;
+      const { meta, text } = parseItemMeta(item.notes);
+      meta.done = !meta.done;
+      item.notes = encodeItemMeta(meta, text);
+
+      saveLocalCache();
       renderTimeline();
 
-      try {
-        const res = await callApi({ action: 'saveItem', item });
-        if (!res.ok) await loadTrips(true);
-      } catch (err) {
-        showToast('同步狀態失敗', 'error');
+      const res = await callApi({ action: 'saveItem', item });
+      if (!res.ok) {
+        showToast(res.error || '狀態同步失敗', 'error');
+        syncFromCloud(true);
       }
     }
 
+    // =========================================================================
+    // 9. 匯率計算機 & 管理員帳號後台
+    // =========================================================================
     function openCurrencyModal() {
       onCalcCurrencyChange();
       document.getElementById('currency-modal').classList.remove('hidden');
@@ -1844,28 +2195,29 @@
 
     function onCalcCurrencyChange() {
       const cur = document.getElementById('calc-currency').value;
-      document.getElementById('calc-rate').value = DEFAULT_RATES[cur] || 1;
+      const saved = safeGetStorage(`tripsync_rate_${cur}`);
+      document.getElementById('calc-rate').value = saved || DEFAULT_RATES[cur] || 1;
       updateCurrencyCalc();
     }
 
     function updateCurrencyCalc() {
-      const rate = Number(document.getElementById('calc-rate').value || 0);
-      const foreign = Number(document.getElementById('calc-foreign').value || 0);
-      const twd = Math.round(rate * foreign);
+      const cur = document.getElementById('calc-currency').value;
+      const rate = parseFloat(document.getElementById('calc-rate').value) || 0;
+      const foreign = parseFloat(document.getElementById('calc-foreign').value) || 0;
+      if (rate > 0) safeSetStorage(`tripsync_rate_${cur}`, String(rate));
+      const twd = Math.round(foreign * rate);
       document.getElementById('calc-result').textContent = `NT$ ${twd.toLocaleString()}`;
     }
 
-    // =========================================================================
-    // 9. 管理員帳號後台 (僅限 role = admin)
-    // =========================================================================
-    async function openUsersModal() {
-      if (!isAdminUser()) {
-        showToast('僅管理員可進入帳號後台', 'error');
+    // 管理員帳號後台
+    function openUsersModal() {
+      if (!isAdmin()) {
+        showToast('僅管理員可存取帳號後台', 'error');
         return;
       }
       resetUserForm();
       document.getElementById('users-modal').classList.remove('hidden');
-      await loadAdminUsers();
+      loadAdminUsers();
     }
 
     function resetUserForm() {
@@ -1873,132 +2225,115 @@
       document.getElementById('user-form-cancel').classList.add('hidden');
       document.getElementById('usr-original-email').value = '';
       document.getElementById('usr-email').value = '';
+      document.getElementById('usr-email').disabled = false;
       document.getElementById('usr-name').value = '';
       document.getElementById('usr-pin').value = '';
       document.getElementById('usr-role').value = 'user';
       document.getElementById('usr-status').value = 'active';
-      pendingDeleteUserEmail = null;
+      document.getElementById('usr-save-btn').textContent = '儲存帳號';
     }
 
     function editAdminUser(email) {
-      const u = adminUsersCache.find(x => x.email === email);
+      const u = adminUsersCache.find(x => String(x.email).toLowerCase() === String(email).toLowerCase());
       if (!u) return;
       document.getElementById('user-form-title').textContent = `編輯帳號：${u.name || u.email}`;
       document.getElementById('user-form-cancel').classList.remove('hidden');
       document.getElementById('usr-original-email').value = u.email;
       document.getElementById('usr-email').value = u.email;
+      document.getElementById('usr-email').disabled = true;
       document.getElementById('usr-name').value = u.name || '';
       document.getElementById('usr-pin').value = u.pin || '';
-      document.getElementById('usr-role').value = u.role === 'admin' ? 'admin' : 'user';
-      document.getElementById('usr-status').value = u.status === 'pending' ? 'pending' : 'active';
+      document.getElementById('usr-role').value = (u.role || 'user').toLowerCase();
+      document.getElementById('usr-status').value = (u.status || 'active').toLowerCase();
+      document.getElementById('usr-save-btn').textContent = '更新帳號';
     }
 
-    async function loadAdminUsers() {
+    async function loadAdminUsers(silent = false) {
+      if (!isAdmin()) return;
       const listEl = document.getElementById('admin-users-list');
-      listEl.innerHTML = '<div class="text-center py-6 text-sm text-slate-400"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>載入帳號列表中...</div>';
-      try {
-        const res = await callApi({ action: 'getUsers' });
-        if (!res.ok) {
-          listEl.innerHTML = `<div class="text-center py-6 text-sm text-red-500">${escapeHtml(res.error || '讀取失敗')}</div>`;
-          return;
-        }
-        adminUsersCache = res.users || [];
-        adminUsersCache.forEach(u => {
-          if (u.status !== 'pending') userNameMap[u.email] = u.name || u.email.split('@')[0];
-        });
-        const pendingCount = adminUsersCache.filter(u => u.status === 'pending').length;
-        updatePendingBadge(pendingCount);
-        renderAdminUsers();
-      } catch (err) {
-        listEl.innerHTML = '<div class="text-center py-6 text-sm text-red-500">連線失敗，請確認已更新並重新部署新版 Code.gs</div>';
+      if (!silent && listEl) listEl.innerHTML = '<div class="text-center py-6 text-sm text-slate-400"><i class="fa-solid fa-circle-notch fa-spin mr-1"></i>載入成員清單中...</div>';
+
+      const res = await callApi({ action: 'getUsers' });
+      if (!res.ok) {
+        if (!silent && listEl) listEl.innerHTML = `<div class="text-center py-4 text-xs text-red-500">${escapeHtml(res.error || '載入失敗')}</div>`;
+        return;
       }
+
+      adminUsersCache = res.users || [];
+      updateUsersDirectory(adminUsersCache);
+      updatePendingBadge();
+      saveLocalCache();
+      renderAdminUsersList();
     }
 
-    function renderAdminUsers() {
-      const pendingSec = document.getElementById('pending-users-section');
-      const pendingListEl = document.getElementById('pending-users-list');
+    function renderAdminUsersList() {
+      const pending = adminUsersCache.filter(u => String(u.status || 'active').toLowerCase() === 'pending');
+      const active = adminUsersCache.filter(u => String(u.status || 'active').toLowerCase() !== 'pending');
+
+      const pendingSection = document.getElementById('pending-users-section');
+      const pendingList = document.getElementById('pending-users-list');
       const pendingCountText = document.getElementById('pending-users-count-text');
-      const listEl = document.getElementById('admin-users-list');
 
-      const pendingUsers = adminUsersCache.filter(u => u.status === 'pending');
-      const activeUsers = adminUsersCache.filter(u => u.status !== 'pending');
-
-      if (pendingUsers.length > 0) {
-        pendingSec.classList.remove('hidden');
-        pendingCountText.textContent = `${pendingUsers.length} 筆待審核`;
-        pendingListEl.innerHTML = pendingUsers.map(u => {
-          const isConfirming = pendingDeleteUserEmail === u.email;
-          return `<div class="bg-white border border-amber-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2.5">
+      if (pending.length > 0) {
+        pendingSection.classList.remove('hidden');
+        pendingCountText.textContent = `共 ${pending.length} 筆待審核`;
+        pendingList.innerHTML = pending.map(u => `
+          <div class="bg-white rounded-xl p-3 border border-amber-200 flex flex-wrap items-center justify-between gap-2">
             <div class="min-w-0">
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="font-bold text-sm text-slate-900">${escapeHtml(u.name || u.email.split('@')[0])}</span>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">待審核</span>
-              </div>
-              <p class="text-xs text-slate-500 truncate mt-0.5">${escapeHtml(u.email)}</p>
+              <p class="font-bold text-slate-800 text-sm">${escapeHtml(u.name || u.email.split('@')[0])}</p>
+              <p class="text-xs text-slate-500 break-all">${escapeHtml(u.email)}</p>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" onclick="activateAdminUser('${escapeHtml(u.email)}')"
-                class="px-3 py-1.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl transition flex items-center gap-1">
-                <i class="fa-solid fa-check"></i>激活帳號
+              <button type="button" onclick="approvePendingUser('${escapeHtml(u.email)}')"
+                class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+                <i class="fa-solid fa-check mr-1"></i>激活帳號
               </button>
-              ${isConfirming
-                ? `<button type="button" onclick="deleteAdminUser('${escapeHtml(u.email)}')" class="px-2.5 py-1.5 text-xs font-semibold bg-red-600 text-white rounded-xl">確認拒絕</button>`
-                : `<button type="button" onclick="deleteAdminUser('${escapeHtml(u.email)}')" class="px-2.5 py-1.5 text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 rounded-xl transition">拒絕</button>`}
+              <button type="button" onclick="deleteAdminUser('${escapeHtml(u.email)}', true)"
+                class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold transition">
+                拒絕
+              </button>
             </div>
-          </div>`;
-        }).join('');
+          </div>`).join('');
       } else {
-        pendingSec.classList.add('hidden');
+        pendingSection.classList.add('hidden');
       }
 
-      if (activeUsers.length === 0) {
+      const listEl = document.getElementById('admin-users-list');
+      if (!active.length) {
         listEl.innerHTML = '<div class="text-center py-6 text-sm text-slate-400">尚無已激活帳號</div>';
         return;
       }
-      listEl.innerHTML = activeUsers.map(u => {
-        const isMe = u.email === currentUser.email;
-        const isAdm = u.role === 'admin';
-        const isConfirming = pendingDeleteUserEmail === u.email;
-        return `<div class="bg-white border border-slate-200 rounded-2xl p-3.5 flex items-center justify-between gap-3">
-          <div class="min-w-0">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-bold text-sm text-slate-900">${escapeHtml(u.name || u.email.split('@')[0])}</span>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isAdm ? 'bg-purple-100 text-purple-700' : 'bg-slate-100 text-slate-600'}">${isAdm ? '管理員 Admin' : '一般成員'}</span>
-              ${isMe ? '<span class="text-[10px] font-semibold text-blue-600">(目前帳號)</span>' : ''}
-            </div>
-            <p class="text-xs text-slate-500 truncate mt-0.5">${escapeHtml(u.email)} · 密碼：<code>${escapeHtml(u.pin)}</code></p>
-          </div>
-          <div class="flex items-center gap-1 shrink-0">
-            <button type="button" onclick="editAdminUser('${escapeHtml(u.email)}')" class="p-2 text-slate-400 hover:text-purple-600 hover:bg-purple-50 rounded-lg transition" title="編輯">
-              <i class="fa-solid fa-pen text-xs"></i>
-            </button>
-            ${!isMe ? (isConfirming
-              ? `<button type="button" onclick="deleteAdminUser('${escapeHtml(u.email)}')" class="px-2.5 py-1 text-[11px] font-semibold bg-red-600 text-white rounded-lg">確認刪除</button>`
-              : `<button type="button" onclick="deleteAdminUser('${escapeHtml(u.email)}')" class="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition" title="刪除"><i class="fa-solid fa-trash-can text-xs"></i></button>`)
-              : ''}
-          </div>
-        </div>`;
-      }).join('');
-    }
 
-    async function activateAdminUser(email) {
-      try {
-        const res = await callApi({ action: 'activateUser', target_email: email });
-        if (!res.ok) {
-          showToast(res.error || '激活帳號失敗', 'error');
-        } else {
-          showToast(`已激活帳號：${email}`, 'success');
-          await loadAdminUsers();
-        }
-      } catch (err) {
-        showToast('連線失敗，無法激活帳號', 'error');
-      }
+      listEl.innerHTML = active.map(u => {
+        const isSelf = String(u.email).toLowerCase() === currentUser.email.toLowerCase();
+        const roleIsAdmin = String(u.role || 'user').toLowerCase() === 'admin';
+        const isConfirming = pendingDeleteUserEmail === u.email;
+        return `
+          <div class="bg-white rounded-xl p-3 border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="font-bold text-slate-800 text-sm">${escapeHtml(u.name || u.email.split('@')[0])}</span>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${roleIsAdmin ? 'bg-purple-100 text-purple-700' : 'bg-slate-100 text-slate-600'}">${roleIsAdmin ? 'Admin' : '成員'}</span>
+                ${isSelf ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-blue-50 text-blue-600">本人</span>' : ''}
+              </div>
+              <p class="text-xs text-slate-500 break-all">${escapeHtml(u.email)}</p>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="editAdminUser('${escapeHtml(u.email)}')" class="p-2 text-slate-400 hover:text-purple-600 hover:bg-purple-50 rounded-lg transition" title="編輯">
+                <i class="fa-solid fa-pen text-xs"></i>
+              </button>
+              ${!isSelf ? `<button type="button" onclick="deleteAdminUser('${escapeHtml(u.email)}')" class="px-2 py-1.5 text-xs font-semibold rounded-lg transition ${isConfirming ? 'bg-red-600 text-white' : 'text-slate-400 hover:text-red-600 hover:bg-red-50'}" title="刪除帳號">
+                ${isConfirming ? '確認刪除' : '<i class="fa-solid fa-trash-can"></i>'}
+              </button>` : ''}
+            </div>
+          </div>`;
+      }).join('');
     }
 
     async function saveAdminUser(e) {
       e.preventDefault();
-      const btn = document.getElementById('usr-save-btn');
-      const original_email = document.getElementById('usr-original-email').value.trim().toLowerCase();
+      if (!isAdmin()) return;
+
       const user = {
         email: document.getElementById('usr-email').value.trim().toLowerCase(),
         name: document.getElementById('usr-name').value.trim(),
@@ -2006,132 +2341,59 @@
         role: document.getElementById('usr-role').value,
         status: document.getElementById('usr-status').value
       };
+
+      const btn = document.getElementById('usr-save-btn');
       btn.disabled = true;
-      btn.textContent = '儲存中...';
-      try {
-        const res = await callApi({ action: 'saveUser', original_email, user });
-        if (!res.ok) {
-          showToast(res.error || '儲存帳號失敗', 'error');
-        } else {
-          showToast('帳號已儲存！', 'success');
-          resetUserForm();
-          await loadAdminUsers();
-        }
-      } catch (err) {
-        showToast('連線失敗，無法儲存帳號', 'error');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = '儲存帳號';
+      const res = await callApi({ action: 'saveUser', user });
+      btn.disabled = false;
+
+      if (!res.ok) {
+        showToast(res.error || '儲存帳號失敗', 'error');
+        return;
       }
+      showToast('成員帳號已儲存', 'success');
+      resetUserForm();
+      await loadAdminUsers();
     }
 
-    async function deleteAdminUser(email) {
-      if (pendingDeleteUserEmail !== email) {
+    async function approvePendingUser(email) {
+      const u = adminUsersCache.find(x => String(x.email).toLowerCase() === String(email).toLowerCase());
+      if (!u) return;
+      const res = await callApi({
+        action: 'saveUser',
+        user: { email: u.email, name: u.name, pin: u.pin, role: u.role || 'user', status: 'active' }
+      });
+      if (!res.ok) {
+        showToast(res.error || '激活帳號失敗', 'error');
+        return;
+      }
+      showToast(`已激活帳號：${u.name || u.email}`, 'success');
+      await loadAdminUsers();
+    }
+
+    async function deleteAdminUser(email, skipConfirm = false) {
+      if (!skipConfirm && pendingDeleteUserEmail !== email) {
         pendingDeleteUserEmail = email;
-        renderAdminUsers();
-        showToast('請再點擊一次「確認刪除」以移除此帳號', 'info');
+        renderAdminUsersList();
+        showToast('請再次點擊「確認刪除」以移除此帳號', 'info');
+        setTimeout(() => {
+          if (pendingDeleteUserEmail === email) {
+            pendingDeleteUserEmail = null;
+            renderAdminUsersList();
+          }
+        }, 4000);
         return;
       }
       pendingDeleteUserEmail = null;
-      try {
-        const res = await callApi({ action: 'deleteUser', target_email: email });
-        if (!res.ok) {
-          showToast(res.error || '刪除帳號失敗', 'error');
-        } else {
-          showToast('已刪除帳號', 'success');
-          await loadAdminUsers();
-        }
-      } catch (err) {
-        showToast('連線失敗，無法刪除帳號', 'error');
-      }
-    }
-
-    // =========================================================================
-    // 10. 連線設定 Modal、複製工具與 Toast
-    // =========================================================================
-    function openSetupModal() {
-      if (!(isAdminMode || isAdminUser())) return;
-      document.getElementById('admin-pin-input').value = '';
-      document.getElementById('api-url-input').value = API_URL;
-      document.getElementById('setup-modal').classList.remove('hidden');
-    }
-
-    async function saveApiUrl() {
-      const url = document.getElementById('api-url-input').value.trim();
-      const adminPin = document.getElementById('admin-pin-input').value.trim();
-      if (!url || !url.startsWith('https://')) {
-        showToast('請輸入有效的 https:// Apps Script 網址', 'error');
+      const res = await callApi({ action: 'deleteUser', targetEmail: email });
+      if (!res.ok) {
+        showToast(res.error || '刪除帳號失敗', 'error');
         return;
       }
-      if (!adminPin) {
-        showToast('請輸入後端 ADMIN_PIN 驗證身分', 'error');
-        return;
-      }
-      const btn = document.getElementById('save-api-btn');
-      btn.disabled = true;
-      btn.textContent = '驗證中...';
-      try {
-        const resp = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'verifyAdmin', admin_pin: adminPin })
-        });
-        const res = await resp.json();
-        if (!res.ok) {
-          showToast(res.error || '管理員密碼錯誤', 'error');
-        } else {
-          API_URL = url;
-          safeSetStorage('tripsync_api_url', url);
-          updateModeBadge();
-          closeModal('setup-modal');
-          logout();
-          showToast('已連線至 Google 試算表，請重新登入！', 'success');
-        }
-      } catch (err) {
-        showToast('無法連線至該網址，請檢查部署權限是否設為「所有人」', 'error');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = '驗證並儲存連線';
-      }
+      showToast('已移除帳號', 'info');
+      await loadAdminUsers();
     }
 
-    function copyGasCode() {
-      const el = document.getElementById('gas-code');
-      el.select();
-      el.setSelectionRange(0, 99999);
-      try {
-        document.execCommand('copy');
-        showToast('已複製最新版 Code.gs 程式碼！', 'success');
-      } catch (err) {
-        showToast('複製失敗，請手動全選複製', 'error');
-      }
-    }
-
-    function closeModal(id) {
-      const el = document.getElementById(id);
-      if (el) el.classList.add('hidden');
-    }
-
-    function showToast(msg, type = 'info') {
-      const container = document.getElementById('toast-container');
-      const colors = {
-        success: 'bg-emerald-600 text-white',
-        error: 'bg-red-600 text-white',
-        info: 'bg-slate-800 text-white'
-      };
-      const el = document.createElement('div');
-      el.className = `${colors[type] || colors.info} px-4 py-3 rounded-2xl shadow-lg text-xs sm:text-sm font-medium text-center animate-fade-in pointer-events-auto`;
-      el.textContent = msg;
-      container.appendChild(el);
-      setTimeout(() => {
-        el.style.opacity = '0';
-        el.style.transition = 'opacity 0.25s ease';
-        setTimeout(() => el.remove(), 260);
-      }, 3000);
-    }
-
-    // =========================================================================
-    // 11. 頁面啟動初始化
     // =========================================================================
     // 10. 通用 Modal 關閉與 Toast 提示
     // =========================================================================
@@ -2162,20 +2424,37 @@
     // 11. 頁面啟動初始化
     // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
-      const versionBadgeEl = document.getElementById('app-version-badge');
-      if (versionBadgeEl) versionBadgeEl.textContent = APP_VERSION;
-      const versionFooterEl = document.getElementById('app-version-footer');
-      if (versionFooterEl) versionFooterEl.textContent = APP_VERSION;
+      const vBadge = document.getElementById('app-version-badge');
+      const vFooter = document.getElementById('app-version-footer');
+      if (vBadge) vBadge.textContent = APP_VERSION;
+      if (vFooter) vFooter.textContent = APP_VERSION;
 
-      updateModeBadge();
-      updateAdminUi();
+      updateConnectionBadge();
 
-      if (currentUser) {
-        showAppView();
-        loadTrips();
-      } else {
-        showLoginView();
+      const savedSession = safeGetStorage('tripsync_session');
+      if (savedSession && API_URL) {
+        try {
+          const parsed = JSON.parse(savedSession);
+          if (parsed && parsed.email && parsed.pin) {
+            currentUser = parsed;
+            const cached = loadLocalCache(parsed.email);
+            if (cached) {
+              allTripsCache = (cached.trips || []).map(normalizeTrip);
+              allItemsCache = (cached.items || []).map(normalizeItem);
+              if (cached.usersDirectory) updateUsersDirectory(cached.usersDirectory);
+            }
+            showAppView();
+            renderTripsList();
+            // 背景靜默與雲端同步，達成秒開體驗
+            syncFromCloud(true);
+            return;
+          }
+        } catch (e) {
+          safeRemoveStorage('tripsync_session');
+        }
       }
+
+      showLoginView();
     });
   </script>
 </body>
