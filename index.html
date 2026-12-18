@@ -42,7 +42,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="font-bold text-slate-900 text-base leading-tight">TripSync</h1>
-            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v2.3.0</span>
+            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v2.3.1</span>
           </div>
           <p id="mode-badge" class="text-[11px] font-medium text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded inline-block truncate max-w-[160px] sm:max-w-none">尚未連線後端</p>
         </div>
@@ -59,9 +59,6 @@
           <i class="fa-solid fa-user-shield text-sm"></i>
           <span class="hidden sm:inline">帳號管理</span>
           <span id="pending-users-badge" class="hidden px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-rose-500 text-white">0</span>
-        </button>
-        <button type="button" onclick="openSetupModal()" id="setup-btn" class="hidden p-2.5 text-slate-600 hover:bg-slate-100 rounded-xl transition" title="資料庫連線與部署教學">
-          <i class="fa-solid fa-gear text-lg"></i>
         </button>
         <div id="user-menu" class="hidden flex items-center gap-1.5 pl-1.5 border-l border-slate-200">
           <div id="user-avatar" class="w-8 h-8 rounded-full bg-blue-100 text-blue-700 font-bold text-xs flex items-center justify-center shrink-0">U</div>
@@ -92,7 +89,7 @@
         <!-- 尚未設定後端網址提示 -->
         <div id="unconfigured-hint" class="hidden mb-5 p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-800 space-y-1">
           <p class="font-bold"><i class="fa-solid fa-triangle-exclamation mr-1"></i>尚未設定 Google 試算表後端網址</p>
-          <p>請管理員在程式碼設定 <code>DEFAULT_API_URL</code>，或在網址後方加上 <code>?admin</code> 後點擊右上角齒輪完成連線設定。</p>
+          <p>請管理員於 <code>index.html</code> 程式碼中設定 <code>DEFAULT_API_URL</code> 後重新部署。</p>
         </div>
 
         <!-- 登入 / 註冊申請切換頁籤 -->
@@ -538,72 +535,20 @@
     </div>
   </div>
 
-  <!-- Modal: Google 試算表後端連線設定 & 部署教學 -->
-  <div id="setup-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full max-w-2xl rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto space-y-5">
-      <div class="flex items-center justify-between">
-        <h3 class="text-lg font-bold text-slate-900"><i class="fa-solid fa-database text-blue-600 mr-2"></i>Google 試算表後端連線設定</h3>
-        <button type="button" onclick="closeModal('setup-modal')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
-      </div>
-
-      <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Google Apps Script 網頁應用程式網址 (Web App URL)</label>
-          <input type="url" id="api-url-input" placeholder="https://script.google.com/macros/s/....../exec"
-            class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm outline-none focus:ring-2 focus:ring-blue-500">
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">後端管理員連線密碼 (ADMIN_PIN)</label>
-          <input type="password" id="admin-pin-input" placeholder="輸入 Code.gs 內設定的 ADMIN_PIN"
-            class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm outline-none focus:ring-2 focus:ring-blue-500">
-        </div>
-        <div class="flex items-center justify-end gap-2 pt-1">
-          <button type="button" id="save-api-btn" onclick="saveApiUrl()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition">
-            驗證並儲存連線
-          </button>
-        </div>
-      </div>
-
-      <div class="space-y-2 text-xs sm:text-sm text-slate-600">
-        <h4 class="font-bold text-slate-900">快速部署步驟 (v2.3.0 註冊審核版)：</h4>
-        <ol class="list-decimal list-inside space-y-1.5">
-          <li>建立一個「限制僅限本人存取」的 Google 試算表，建立 3 個分頁：<code>Users</code>、<code>Trips</code>、<code>Items</code>。</li>
-          <li>欄位標題：
-            <ul class="list-disc list-inside ml-4 mt-1 text-xs text-slate-500 space-y-0.5">
-              <li><b>Users</b>: <code>email</code>, <code>pin</code>, <code>name</code>, <code>role</code> (<code>admin</code>/<code>user</code>), <code>status</code> (<code>active</code>/<code>pending</code>，既有帳號留空預設已激活)</li>
-              <li><b>Trips</b>: <code>id</code>, <code>title</code>, <code>start_date</code>, <code>end_date</code>, <code>owner</code>, <code>members</code> (用逗號分隔 email)</li>
-              <li><b>Items</b>: <code>id</code>, <code>trip_id</code>, <code>day</code>, <code>time</code>, <code>title</code>, <code>location</code>, <code>notes</code></li>
-            </ul>
-          </li>
-          <li>點選試算表「擴充功能 → Apps Script」，貼上以下程式碼並修改 <code>ADMIN_PIN</code>，選擇「部署 → 網頁應用程式（執行身分：我、存取權：所有人）」。</li>
-        </ol>
-        <div class="relative mt-2">
-          <button type="button" onclick="copyGasCode()" class="absolute top-2.5 right-2.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold shadow-sm">
-            <i class="fa-regular fa-copy mr-1"></i>複製 Code.gs
-          </button>
-          <textarea id="gas-code" readonly rows="8"
-            class="w-full p-3 pr-28 rounded-2xl bg-slate-900 text-emerald-300 font-mono text-[11px] leading-relaxed outline-none"></textarea>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- 頁尾版本號 -->
   <footer class="w-full max-w-3xl mx-auto px-4 py-6 text-center text-xs text-slate-400">
-    TripSync · 版本 <span id="app-version-footer">v2.3.0</span>
+    TripSync · 版本 <span id="app-version-footer">v2.3.1</span>
   </footer>
 
   <script>
     // =========================================================================
-    // 1. 狀態、預設設定與 Apps Script 後端範本
+    // 1. 狀態與預設設定
     // =========================================================================
-    const APP_VERSION = 'v2.3.0';
+    const APP_VERSION = 'v2.3.1';
 
     // ★ 部署至 GitHub Pages 供旅伴免設定直接登入時，請將您的 GAS 網址填入此處：
     // 例如：const DEFAULT_API_URL = 'https://script.google.com/macros/s/xxxxx/exec';
-    const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbyc1NVUZelAI4pDwkzLhT8lzGPW0GCSknoU_vqWQVmbtDHv2dJdQRLbvpLa2FLYw9w/exec';
+    const DEFAULT_API_URL = '';
 
     const BACKLOG_CATEGORIES = ['全部', '美食', '景點', '購物', '住宿', '交通', '其他'];
     const INFO_CATEGORIES = ['全部', '機票', '天氣', '住宿', '交通', '保險', '緊急聯絡', '其他'];
@@ -623,9 +568,9 @@
       try { localStorage.removeItem(key); } catch (e) { delete memoryStorage[key]; }
     }
 
-    // 讀取目前使用的 API 網址
-    let API_URL = safeGetStorage('tripsync_api_url') || DEFAULT_API_URL;
-    if (API_URL === '__DEMO__') API_URL = DEFAULT_API_URL;
+    // 優先使用程式碼內設定的 DEFAULT_API_URL
+    const savedApiUrl = safeGetStorage('tripsync_api_url');
+    const API_URL = DEFAULT_API_URL || (savedApiUrl && savedApiUrl !== '__DEMO__' ? savedApiUrl : '');
 
     let currentUser = null;
     try {
@@ -645,262 +590,6 @@
     let adminUsersCache = [];
     let pendingDeleteUserEmail = null;
     let pendingDeleteTrip = false;
-
-    // Google Apps Script 後端程式碼範本 (支援 admin / user 角色分級與註冊審核激活)
-    const GAS_TEMPLATE = [
-      'function doPost(e) {',
-      '  try {',
-      '    const ss = SpreadsheetApp.getActiveSpreadsheet();',
-      '    const data = JSON.parse(e.postData.contents);',
-      '    const action = data.action;',
-      '',
-      '    // 管理員連線密碼 (用於切換 API 網址設定，部署前請自行修改)',
-      "    const ADMIN_PIN = 'admin1234';",
-      "    if (action === 'verifyAdmin') {",
-      "      const reqAdminPin = String(data.admin_pin || '').trim();",
-      '      if (reqAdminPin === ADMIN_PIN) return jsonRes({ ok: true });',
-      "      return jsonRes({ ok: false, error: '管理員密碼錯誤' });",
-      '    }',
-      '',
-      '    const getRows = (name) => {',
-      '      const sheet = ss.getSheetByName(name);',
-      '      if (!sheet) return [];',
-      '      const values = sheet.getDataRange().getValues();',
-      '      if (values.length < 2) return [];',
-      '      const headers = values[0].map(h => String(h).trim());',
-      '      return values.slice(1).map((row, idx) => {',
-      '        const obj = { _row: idx + 2 };',
-      '        headers.forEach((h, i) => obj[h] = row[i]);',
-      '        return obj;',
-      '      });',
-      '    };',
-      '',
-      "    const usersSheet = ss.getSheetByName('Users');",
-      "    if (!usersSheet) return jsonRes({ ok: false, error: '找不到 Users 工作表' });",
-      "    const users = getRows('Users');",
-      '',
-      '    // 確保 Users 表頭包含 role 與 status 欄位',
-      '    const ensureUserHeaders = () => {',
-      '      const hdr = usersSheet.getRange(1, 1, 1, 5).getValues()[0];',
-      "      if (String(hdr[3] || '').trim() !== 'role') usersSheet.getRange(1, 4).setValue('role');",
-      "      if (String(hdr[4] || '').trim() !== 'status') usersSheet.getRange(1, 5).setValue('status');",
-      '    };',
-      '',
-      '    // 公開註冊申請 (預設 status = pending，必須由管理員激活後才可登入)',
-      "    if (action === 'register') {",
-      "      const regEmail = String(data.email || '').trim().toLowerCase();",
-      "      const regName = String(data.name || '').trim();",
-      "      const regPin = String(data.pin || '').trim();",
-      "      if (!regEmail || !regName || !regPin) return jsonRes({ ok: false, error: '請填寫完整的 Email、暱稱與密碼' });",
-      "      if (regPin.length < 4) return jsonRes({ ok: false, error: '密碼長度至少需要 4 碼' });",
-      "      const existing = users.find(u => String(u.email || '').trim().toLowerCase() === regEmail);",
-      '      if (existing) {',
-      "        const st = String(existing.status || 'active').trim().toLowerCase();",
-      "        if (st === 'pending') return jsonRes({ ok: false, error: '此 Email 已提出註冊申請，請等待管理員審核激活' });",
-      "        return jsonRes({ ok: false, error: '此 Email 帳號已存在，請直接登入' });",
-      '      }',
-      '      ensureUserHeaders();',
-      "      usersSheet.appendRow([regEmail, \"'\" + regPin, regName, 'user', 'pending']);",
-      "      return jsonRes({ ok: true, message: '註冊申請已送出！請等待管理員審核激活後再登入。' });",
-      '    }',
-      '',
-      "    const reqEmail = String(data.email || '').trim().toLowerCase();",
-      "    const reqPin = String(data.pin || '').trim();",
-      '    const user = users.find(u => String(u.email).trim().toLowerCase() === reqEmail && String(u.pin).trim() === reqPin);',
-      "    if (!user) return jsonRes({ ok: false, error: '帳號或密碼錯誤' });",
-      '',
-      "    const userStatus = String(user.status || 'active').trim().toLowerCase();",
-      "    if (userStatus !== 'active') {",
-      "      return jsonRes({ ok: false, error: '您的帳號尚待管理員審核激活，目前無法登入' });",
-      '    }',
-      '',
-      '    const userEmail = String(user.email).trim().toLowerCase();',
-      "    const userRole = String(user.role || 'user').trim().toLowerCase() === 'admin' ? 'admin' : 'user';",
-      "    const isAdmin = userRole === 'admin';",
-      '',
-      "    const tripsSheet = ss.getSheetByName('Trips');",
-      "    const itemsSheet = ss.getSheetByName('Items');",
-      '    if (!tripsSheet || !itemsSheet) {',
-      "      return jsonRes({ ok: false, error: '找不到 Trips 或 Items 工作表，請檢查分頁名稱大小寫' });",
-      '    }',
-      '',
-      "    if (action === 'login') {",
-      '      return jsonRes({ ok: true, user: { email: userEmail, name: user.name, role: userRole } });',
-      '    }',
-      '',
-      "    const allTrips = getRows('Trips');",
-      '    const myTrips = isAdmin',
-      '      ? allTrips',
-      '      : allTrips.filter(t => {',
-      "          const owner = String(t.owner || '').trim().toLowerCase();",
-      "          const list = String(t.members || '').split(',').map(s => s.trim().toLowerCase());",
-      '          return owner === userEmail || list.includes(userEmail);',
-      '        });',
-      '',
-      "    if (action === 'getTrips') {",
-      "      const allItems = getRows('Items');",
-      '      const myTripIds = new Set(myTrips.map(t => String(t.id)));',
-      '      const myItems = allItems',
-      '        .filter(i => myTripIds.has(String(i.trip_id)))',
-      '        .map(({ _row, ...rest }) => rest);',
-      '',
-      '      const visibleEmails = new Set([userEmail]);',
-      '      myTrips.forEach(t => {',
-      "        if (t.owner) visibleEmails.add(String(t.owner).trim().toLowerCase());",
-      "        String(t.members || '').split(',').forEach(m => {",
-      '          const em = m.trim().toLowerCase();',
-      '          if (em) visibleEmails.add(em);',
-      '        });',
-      '      });',
-      '      const userMap = {};',
-      '      let pendingCount = 0;',
-      '      users.forEach(u => {',
-      "        const em = String(u.email || '').trim().toLowerCase();",
-      "        const st = String(u.status || 'active').trim().toLowerCase();",
-      "        if (st === 'pending') pendingCount++;",
-      "        if (em && st === 'active' && (isAdmin || visibleEmails.has(em))) {",
-      "          userMap[em] = String(u.name || em.split('@')[0]).trim();",
-      '        }',
-      '      });',
-      '',
-      '      return jsonRes({',
-      '        ok: true,',
-      '        role: userRole,',
-      '        pendingCount: isAdmin ? pendingCount : 0,',
-      '        userMap,',
-      '        trips: myTrips.map(({ _row, ...t }) => ({',
-      '          ...t,',
-      "          owner: String(t.owner || '').trim().toLowerCase(),",
-      "          members: String(t.members || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean)",
-      '        })),',
-      '        items: myItems',
-      '      });',
-      '    }',
-      '',
-      "    if (action === 'saveTrip') {",
-      "      if (!isAdmin) return jsonRes({ ok: false, error: '僅管理員可新增或修改行程設定' });",
-      '      const t = data.trip;',
-      "      const rawMembers = Array.isArray(t.members) ? t.members : String(t.members || '').split(',');",
-      '      const cleanMembers = [...new Set(rawMembers.map(s => String(s).trim().toLowerCase()).filter(Boolean))];',
-      '      const existing = allTrips.find(x => String(x.id) === String(t.id));',
-      '      if (existing) {',
-      "        const owner = String(existing.owner || userEmail).trim().toLowerCase();",
-      "        tripsSheet.getRange(existing._row, 1, 1, 6).setValues([[t.id, t.title, t.start_date, t.end_date, owner, cleanMembers.join(',')]]);",
-      '      } else {',
-      '        const finalMembers = cleanMembers.length > 0 ? cleanMembers : [userEmail];',
-      "        tripsSheet.appendRow([t.id, t.title, t.start_date, t.end_date, userEmail, finalMembers.join(',')]);",
-      '      }',
-      '      return jsonRes({ ok: true });',
-      '    }',
-      '',
-      "    if (action === 'deleteTrip') {",
-      "      if (!isAdmin) return jsonRes({ ok: false, error: '僅管理員可刪除行程' });",
-      '      const target = allTrips.find(x => String(x.id) === String(data.trip_id));',
-      "      if (!target) return jsonRes({ ok: false, error: '找不到該行程' });",
-      "      const allItems = getRows('Items');",
-      '      for (let i = allItems.length - 1; i >= 0; i--) {',
-      '        if (String(allItems[i].trip_id) === String(data.trip_id)) itemsSheet.deleteRow(allItems[i]._row);',
-      '      }',
-      '      tripsSheet.deleteRow(target._row);',
-      '      return jsonRes({ ok: true });',
-      '    }',
-      '',
-      "    if (action === 'saveItem') {",
-      '      const it = data.item;',
-      "      if (!myTrips.some(x => String(x.id) === String(it.trip_id))) return jsonRes({ ok: false, error: '無權限編輯此行程' });",
-      "      const allItems = getRows('Items');",
-      '      const existing = allItems.find(x => String(x.id) === String(it.id));',
-      '      if (existing) {',
-      "        if (!myTrips.some(x => String(x.id) === String(existing.trip_id))) return jsonRes({ ok: false, error: '無權限修改此景點' });",
-      '        itemsSheet.getRange(existing._row, 1, 1, 7).setValues([[it.id, existing.trip_id, it.day, it.time, it.title, it.location, it.notes]]);',
-      '      } else {',
-      '        itemsSheet.appendRow([it.id, it.trip_id, it.day, it.time, it.title, it.location, it.notes]);',
-      '      }',
-      '      return jsonRes({ ok: true });',
-      '    }',
-      '',
-      "    if (action === 'deleteItem') {",
-      "      const allItems = getRows('Items');",
-      '      const target = allItems.find(x => String(x.id) === String(data.item_id));',
-      "      if (!target || !myTrips.some(x => String(x.id) === String(target.trip_id))) return jsonRes({ ok: false, error: '無權限刪除此景點' });",
-      '      itemsSheet.deleteRow(target._row);',
-      '      return jsonRes({ ok: true });',
-      '    }',
-      '',
-      "    if (action === 'getUsers') {",
-      "      if (!isAdmin) return jsonRes({ ok: false, error: '僅管理員可檢視帳號列表' });",
-      '      return jsonRes({',
-      '        ok: true,',
-      '        users: users.map(u => ({',
-      "          email: String(u.email || '').trim().toLowerCase(),",
-      "          pin: String(u.pin || '').trim(),",
-      "          name: String(u.name || '').trim(),",
-      "          role: String(u.role || 'user').trim().toLowerCase() === 'admin' ? 'admin' : 'user',",
-      "          status: String(u.status || 'active').trim().toLowerCase() === 'pending' ? 'pending' : 'active'",
-      '        }))',
-      '      });',
-      '    }',
-      '',
-      "    if (action === 'activateUser') {",
-      "      if (!isAdmin) return jsonRes({ ok: false, error: '僅管理員可激活帳號' });",
-      "      const targetEmail = String(data.target_email || '').trim().toLowerCase();",
-      "      const existing = users.find(x => String(x.email || '').trim().toLowerCase() === targetEmail);",
-      "      if (!existing) return jsonRes({ ok: false, error: '找不到該帳號' });",
-      '      ensureUserHeaders();',
-      "      usersSheet.getRange(existing._row, 5).setValue('active');",
-      '      return jsonRes({ ok: true });',
-      '    }',
-      '',
-      "    if (action === 'saveUser') {",
-      "      if (!isAdmin) return jsonRes({ ok: false, error: '僅管理員可管理帳號' });",
-      '      const u = data.user || {};',
-      "      const targetEmail = String(u.email || '').trim().toLowerCase();",
-      "      const origEmail = String(data.original_email || targetEmail).trim().toLowerCase();",
-      "      const targetPin = String(u.pin || '').trim();",
-      "      const targetName = String(u.name || '').trim();",
-      "      const targetRole = String(u.role || 'user').trim().toLowerCase() === 'admin' ? 'admin' : 'user';",
-      "      const targetStatus = String(u.status || 'active').trim().toLowerCase() === 'pending' ? 'pending' : 'active';",
-      "      if (!targetEmail || !targetPin) return jsonRes({ ok: false, error: 'Email 與密碼不可空白' });",
-      '      ensureUserHeaders();',
-      "      const existing = users.find(x => String(x.email || '').trim().toLowerCase() === origEmail);",
-      '      if (existing) {',
-      "        const adminCount = users.filter(x => String(x.role || '').trim().toLowerCase() === 'admin' && String(x.status || 'active').trim().toLowerCase() === 'active').length;",
-      "        if (origEmail === userEmail && targetStatus !== 'active') {",
-      "          return jsonRes({ ok: false, error: '無法停用目前登入中的自己' });",
-      '        }',
-      "        if (origEmail === userEmail && targetRole !== 'admin' && adminCount <= 1) {",
-      "          return jsonRes({ ok: false, error: '系統至少需保留一位已激活的管理員' });",
-      '        }',
-      "        usersSheet.getRange(existing._row, 1, 1, 5).setValues([[targetEmail, \"'\" + targetPin, targetName, targetRole, targetStatus]]);",
-      '      } else {',
-      "        if (users.some(x => String(x.email || '').trim().toLowerCase() === targetEmail)) {",
-      "          return jsonRes({ ok: false, error: '此 Email 帳號已存在' });",
-      '        }',
-      "        usersSheet.appendRow([targetEmail, \"'\" + targetPin, targetName, targetRole, targetStatus]);",
-      '      }',
-      '      return jsonRes({ ok: true });',
-      '    }',
-      '',
-      "    if (action === 'deleteUser') {",
-      "      if (!isAdmin) return jsonRes({ ok: false, error: '僅管理員可刪除帳號' });",
-      "      const targetEmail = String(data.target_email || '').trim().toLowerCase();",
-      "      if (targetEmail === userEmail) return jsonRes({ ok: false, error: '無法刪除目前登入中的自己' });",
-      "      const existing = users.find(x => String(x.email || '').trim().toLowerCase() === targetEmail);",
-      "      if (!existing) return jsonRes({ ok: false, error: '找不到該帳號' });",
-      '      usersSheet.deleteRow(existing._row);',
-      '      return jsonRes({ ok: true });',
-      '    }',
-      '',
-      "    return jsonRes({ ok: false, error: 'Unknown action' });",
-      '  } catch (err) {',
-      "    return jsonRes({ ok: false, error: '後端錯誤：' + err.message });",
-      '  }',
-      '}',
-      '',
-      'function jsonRes(obj) {',
-      '  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);',
-      '}'
-    ].join('\n');
 
     // =========================================================================
     // 2. 日期時間格式化 & 元資料編解碼工具
@@ -1002,7 +691,7 @@
     // =========================================================================
     async function callApi(body) {
       if (!API_URL) {
-        return { ok: false, error: '尚未設定 Google 試算表後端網址，請管理員在網址後方加上 ?admin 進行設定' };
+        return { ok: false, error: '尚未設定 Google 試算表後端網址，請確認 DEFAULT_API_URL 已正確填寫' };
       }
 
       const payload = {
@@ -1027,9 +716,6 @@
     // =========================================================================
     // 4. 權限檢查、快取與視圖切換
     // =========================================================================
-    const isAdminMode = new URLSearchParams(window.location.search).has('admin')
-      || window.location.hash.toLowerCase().includes('admin');
-
     function isAdminUser() {
       return Boolean(currentUser && String(currentUser.role || '').toLowerCase() === 'admin');
     }
@@ -1062,8 +748,6 @@
 
     function updateAdminUi() {
       const admin = isAdminUser();
-      const setupBtn = document.getElementById('setup-btn');
-      if (setupBtn) setupBtn.classList.toggle('hidden', !(isAdminMode || admin));
       const usersBtn = document.getElementById('admin-users-btn');
       if (usersBtn) usersBtn.classList.toggle('hidden', !admin);
       const newTripBtn = document.getElementById('new-trip-btn');
@@ -2449,15 +2133,39 @@
     // =========================================================================
     // 11. 頁面啟動初始化
     // =========================================================================
+    // 10. 通用 Modal 關閉與 Toast 提示
+    // =========================================================================
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-red-600 text-white',
+        info: 'bg-slate-800 text-white'
+      };
+      const el = document.createElement('div');
+      el.className = `${colors[type] || colors.info} px-4 py-3 rounded-2xl shadow-lg text-xs sm:text-sm font-medium text-center animate-fade-in pointer-events-auto`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 3000);
+    }
+
+    // =========================================================================
+    // 11. 頁面啟動初始化
+    // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
       const versionBadgeEl = document.getElementById('app-version-badge');
       if (versionBadgeEl) versionBadgeEl.textContent = APP_VERSION;
       const versionFooterEl = document.getElementById('app-version-footer');
       if (versionFooterEl) versionFooterEl.textContent = APP_VERSION;
-      const gasEl = document.getElementById('gas-code');
-      if (gasEl) gasEl.value = GAS_TEMPLATE;
-      const apiEl = document.getElementById('api-url-input');
-      if (apiEl) apiEl.value = API_URL;
 
       updateModeBadge();
       updateAdminUi();
