@@ -73,7 +73,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="font-bold text-slate-900 text-base leading-tight">TripSync</h1>
-            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v2.8.0</span>
+            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v2.8.1</span>
           </div>
           <p id="mode-badge" class="text-[11px] font-medium text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded inline-block truncate max-w-[170px] sm:max-w-none">尚未連線後端</p>
         </div>
@@ -805,7 +805,7 @@
         <button type="button" id="trip-fx-refetch-btn" onclick="refetchTripFxInModal()"
           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-100/70 border border-emerald-200 text-emerald-700 font-bold text-[11px] transition">
           <i class="fa-solid fa-rotate"></i>
-          <span>重新抓取旅程第一天匯率</span>
+          <span>抓取旅程第一天匯率</span>
         </button>
       </div>
 
@@ -898,14 +898,14 @@
 
   <!-- 頁尾版本號 -->
   <footer class="w-full max-w-3xl mx-auto px-4 py-6 text-center text-xs text-slate-400">
-    TripSync · 版本 <span id="app-version-footer">v2.8.0</span>
+    TripSync · 版本 <span id="app-version-footer">v2.8.1</span>
   </footer>
 
   <script>
     // =========================================================================
     // 1. 全域狀態、常數與安全儲存工具
     // =========================================================================
-    const APP_VERSION = 'v2.8.0';
+    const APP_VERSION = 'v2.8.1';
 
     // Google Apps Script Web App 後端網址（已內建您的專屬連線網址）
     const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbyc1NVUZelAI4pDwkzLhT8lzGPW0GCSknoU_vqWQVmbtDHv2dJdQRLbvpLa2FLYw9w/exec';
@@ -1066,7 +1066,6 @@
     let isSyncing = false;
     let lastSyncTimeLabel = '';
     let pendingRestoreView = null;
-    let tripFxFetchingMap = {};
     let tripFxModalSource = 'custom';
     let tripFxModalActualDate = '';
     let tripFxModalIsFuture = false;
@@ -1844,6 +1843,7 @@
 
       const members = membersRaw.split(/[,;\s]+/).map(normalizeEmail).filter(Boolean).join(', ');
       const existing = tripsCache.find(t => String(t.id) === String(id));
+      const isNewTrip = !existing;
       const tripObj = {
         id,
         title,
@@ -1874,7 +1874,11 @@
 
       try {
         await callApi({ action: 'saveTrip', trip: tripObj });
-        showToast('行程已儲存', 'success');
+        showToast(isNewTrip ? '行程已建立，正在抓取並儲存初始匯率...' : '行程已儲存', 'success');
+        // 僅於創建新旅程時抓取一次第一天基準匯率並存入 Google 試算表
+        if (isNewTrip) {
+          initTripFxOnCreate(tripObj);
+        }
       } catch (err) {
         showToast('儲存失敗：' + err.message, 'error');
         syncFromCloud(true);
@@ -3538,53 +3542,30 @@
       }
     }
 
-    async function ensureTripStartDateFx(trip, forceRefetch) {
+    // 僅於創建旅程時執行一次：抓取第一天（或最新）匯率並存入試算表
+    async function initTripFxOnCreate(trip) {
       if (!trip) return;
-      const tripId = String(trip.id);
       const startIso = formatDate(trip.start_date) || getTodayIso();
-      const existingCfg = getTripFxConfig(trip);
-
-      // 若已有手動自訂匯率，或已抓過相同出發日匯率，且非手動強制重抓，則直接使用
-      if (!forceRefetch && existingCfg) {
-        if (existingCfg.source === 'custom') return;
-        if (existingCfg.baseDate === startIso && (!existingCfg.isFuture || existingCfg.actualDate === getTodayIso())) {
-          return;
-        }
-      }
-
-      if (tripFxFetchingMap[tripId]) return;
-      tripFxFetchingMap[tripId] = true;
-      if (currentTrip && String(currentTrip.id) === tripId && currentTab === -2) {
-        renderExpensesView();
-      }
-
-      try {
-        const fetched = await fetchTwdBaseRatesForDate(startIso);
-        if (fetched) {
-          const cfg = {
+      const fetched = await fetchTwdBaseRatesForDate(startIso);
+      const cfg = fetched
+        ? {
             baseDate: startIso,
             actualDate: fetched.actualDate,
             isFuture: fetched.isFuture,
             source: 'auto',
             rates: fetched.rates
-          };
-          await persistTripFxConfig(trip, cfg);
-          if (forceRefetch) {
-            showToast(
-              fetched.isFuture
-                ? `尚未抵達出發日，已套用最新匯率 (${fetched.actualDate})`
-                : `已更新為旅程第一天 (${fetched.actualDate}) 匯率`,
-              'success'
-            );
           }
-        } else if (forceRefetch) {
-          showToast('無法取得線上匯率，請手動輸入修改', 'warning');
-        }
-      } finally {
-        tripFxFetchingMap[tripId] = false;
-        if (currentTrip && String(currentTrip.id) === tripId && currentTab === -2) {
-          renderExpensesView();
-        }
+        : {
+            baseDate: startIso,
+            actualDate: '',
+            isFuture: startIso > getTodayIso(),
+            source: 'default',
+            rates: Object.assign({}, DEFAULT_FX_RATES)
+          };
+
+      await persistTripFxConfig(trip, cfg);
+      if (currentTrip && String(currentTrip.id) === String(trip.id) && currentTab === -2) {
+        renderExpensesView();
       }
     }
 
@@ -3707,7 +3688,7 @@
         }
       } finally {
         btn.disabled = false;
-        btn.innerHTML = '<i class="fa-solid fa-rotate"></i><span>重新抓取旅程第一天匯率</span>';
+        btn.innerHTML = '<i class="fa-solid fa-rotate"></i><span>抓取旅程第一天匯率</span>';
       }
     }
 
@@ -3738,6 +3719,7 @@
       const nextCfg = {
         baseDate: startIso,
         actualDate: tripFxModalActualDate || startIso,
+        fetchedOn: getTodayIso(),
         isFuture: tripFxModalIsFuture,
         source: tripFxModalSource || 'custom',
         rates: mergedRates
@@ -3764,26 +3746,20 @@
         .filter(i => String(i.trip_id) === String(currentTrip.id) && Number(i.day) === -2)
         .sort((a, b) => String(b.id).localeCompare(String(a.id)));
 
-      // 自動檢查並抓取旅程第一天基準匯率（若尚未抓過）
-      ensureTripStartDateFx(currentTrip, false);
-
       const startIso = formatDate(currentTrip.start_date) || getTodayIso();
       const fxCfg = getTripFxConfig(currentTrip);
-      const isFetchingFx = Boolean(tripFxFetchingMap[String(currentTrip.id)]);
       const foreignCurrencies = getTripUsedForeignCurrencies(currentTrip);
 
-      // 組合基準匯率卡片（所有情境皆可檢視與修改）
+      // 組合基準匯率卡片（僅讀取試算表存檔，手動抓取與修改統一由「修改匯率」進入）
       let fxStatusTag = '';
-      if (isFetchingFx) {
-        fxStatusTag = `<span class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-600 text-[10px] font-bold"><i class="fa-solid fa-spinner fa-spin mr-1"></i>抓取第一天匯率中</span>`;
-      } else if (fxCfg && fxCfg.source === 'custom') {
+      if (fxCfg && fxCfg.source === 'custom') {
         fxStatusTag = `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">已手動修改</span>`;
-      } else if (fxCfg && fxCfg.isFuture) {
-        fxStatusTag = `<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10px] font-bold">尚未出發・暫用 ${escapeHtml(fxCfg.actualDate)} 匯率</span>`;
-      } else if (fxCfg && fxCfg.actualDate) {
+      } else if (fxCfg && fxCfg.source === 'auto' && fxCfg.isFuture) {
+        fxStatusTag = `<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10px] font-bold">建立時採用 ${escapeHtml(fxCfg.actualDate)} 匯率</span>`;
+      } else if (fxCfg && fxCfg.source === 'auto' && fxCfg.actualDate) {
         fxStatusTag = `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">第一天歷史匯率 ${escapeHtml(fxCfg.actualDate)}</span>`;
       } else {
-        fxStatusTag = `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">參考匯率</span>`;
+        fxStatusTag = `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">預設參考匯率</span>`;
       }
 
       const fxRateChipsHtml = foreignCurrencies.length
@@ -3803,18 +3779,11 @@
               </span>
               ${fxStatusTag}
             </div>
-            <div class="flex items-center gap-1.5">
-              <button type="button" onclick="ensureTripStartDateFx(currentTrip, true)" title="重新抓取旅程第一天匯率"
-                class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-bold transition flex items-center gap-1">
-                <i class="fa-solid fa-rotate text-[10px]"></i>
-                <span class="hidden sm:inline">重抓第一天</span>
-              </button>
-              <button type="button" onclick="openTripFxModal()"
-                class="px-3 py-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-[11px] font-bold transition flex items-center gap-1">
-                <i class="fa-solid fa-pen text-[10px]"></i>
-                <span>修改匯率</span>
-              </button>
-            </div>
+            <button type="button" onclick="openTripFxModal()"
+              class="px-3 py-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-[11px] font-bold transition flex items-center gap-1">
+              <i class="fa-solid fa-pen text-[10px]"></i>
+              <span>修改匯率</span>
+            </button>
           </div>
           <div class="flex flex-wrap items-center gap-1.5">${fxRateChipsHtml}</div>
         </div>`;
