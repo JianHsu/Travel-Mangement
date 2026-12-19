@@ -73,7 +73,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="font-bold text-slate-900 text-base leading-tight">TripSync</h1>
-            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v2.8.2</span>
+            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v2.8.3</span>
           </div>
           <p id="mode-badge" class="text-[11px] font-medium text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded inline-block truncate max-w-[170px] sm:max-w-none">尚未連線後端</p>
         </div>
@@ -898,14 +898,14 @@
 
   <!-- 頁尾版本號 -->
   <footer class="w-full max-w-3xl mx-auto px-4 py-6 text-center text-xs text-slate-400">
-    TripSync · 版本 <span id="app-version-footer">v2.8.2</span>
+    TripSync · 版本 <span id="app-version-footer">v2.8.3</span>
   </footer>
 
   <script>
     // =========================================================================
     // 1. 全域狀態、常數與安全儲存工具
     // =========================================================================
-    const APP_VERSION = 'v2.8.2';
+    const APP_VERSION = 'v2.8.3';
 
     // Google Apps Script Web App 後端網址（已內建您的專屬連線網址）
     const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbyc1NVUZelAI4pDwkzLhT8lzGPW0GCSknoU_vqWQVmbtDHv2dJdQRLbvpLa2FLYw9w/exec';
@@ -3905,46 +3905,24 @@
         .filter(i => String(i.trip_id) === String(currentTrip.id) && Number(i.day) === -2)
         .sort((a, b) => String(b.id).localeCompare(String(a.id)));
 
-      const startIso = formatDate(currentTrip.start_date) || getTodayIso();
-      const fxCfg = getTripFxConfig(currentTrip);
       const foreignCurrencies = getTripUsedForeignCurrencies(currentTrip);
 
-      // 組合整合於「旅程累計花費」內的結算匯率基準區塊（僅讀取試算表存檔，手動抓取與修改統一由「修改匯率」進入）
-      let fxStatusTag = '';
-      if (fxCfg && fxCfg.source === 'custom') {
-        fxStatusTag = `<span class="px-2 py-0.5 rounded-full bg-amber-300/25 border border-amber-200/40 text-amber-100 text-[10px] font-bold">已手動修改</span>`;
-      } else if (fxCfg && fxCfg.source === 'auto' && fxCfg.isFuture) {
-        fxStatusTag = `<span class="px-2 py-0.5 rounded-full bg-sky-300/25 border border-sky-200/40 text-sky-100 text-[10px] font-bold">建立時採用 ${escapeHtml(fxCfg.actualDate)} 匯率</span>`;
-      } else if (fxCfg && fxCfg.source === 'auto' && fxCfg.actualDate) {
-        fxStatusTag = `<span class="px-2 py-0.5 rounded-full bg-white/15 border border-white/20 text-emerald-50 text-[10px] font-bold">第一天歷史匯率 ${escapeHtml(fxCfg.actualDate)}</span>`;
-      } else {
-        fxStatusTag = `<span class="px-2 py-0.5 rounded-full bg-white/15 border border-white/20 text-emerald-100 text-[10px] font-bold">預設參考匯率</span>`;
-      }
-
+      // 精簡版底部匯率列：僅保留匯率本身與「修改匯率」按鈕
       const fxRateChipsHtml = foreignCurrencies.length
         ? foreignCurrencies.map(cur => {
             const rate = getEffectiveTripRate(currentTrip, cur);
             return `<span class="px-2.5 py-1 rounded-xl bg-white/15 border border-white/15 text-xs font-semibold text-emerald-50">1 ${escapeHtml(cur)} = <strong class="text-white font-extrabold">${escapeHtml(rate)}</strong> TWD</span>`;
           }).join('')
-        : '<span class="text-xs text-emerald-100/80">目前皆為台幣 (TWD) 消費，不須外幣換算</span>';
+        : '<span class="px-2.5 py-1 rounded-xl bg-white/15 border border-white/15 text-xs font-semibold text-emerald-50">TWD 新台幣</span>';
 
       const fxEmbeddedHtml = `
-        <div class="bg-black/10 rounded-2xl p-3 border border-white/15 space-y-2">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex flex-wrap items-center gap-1.5">
-              <span class="text-xs font-bold text-white/95 flex items-center gap-1.5">
-                <i class="fa-solid fa-scale-balanced text-emerald-200"></i>
-                <span>結算匯率基準（第一天 ${escapeHtml(startIso)}）</span>
-              </span>
-              ${fxStatusTag}
-            </div>
-            <button type="button" onclick="openTripFxModal()"
-              class="px-2.5 py-1 rounded-xl bg-white/20 hover:bg-white/30 active:scale-[0.98] border border-white/25 text-white text-[11px] font-bold transition flex items-center gap-1 shrink-0">
-              <i class="fa-solid fa-pen text-[10px]"></i>
-              <span>修改匯率</span>
-            </button>
-          </div>
+        <div class="pt-3 border-t border-white/15 flex flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap items-center gap-1.5">${fxRateChipsHtml}</div>
+          <button type="button" onclick="openTripFxModal()"
+            class="px-2.5 py-1 rounded-xl bg-white/20 hover:bg-white/30 active:scale-[0.98] border border-white/25 text-white text-[11px] font-bold transition flex items-center gap-1 shrink-0">
+            <i class="fa-solid fa-pen text-[10px]"></i>
+            <span>修改匯率</span>
+          </button>
         </div>`;
 
       // 統一換算為新台幣 (TWD) 累計總支出與各成員淨額
