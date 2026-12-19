@@ -46,7 +46,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="font-bold text-slate-900 text-base leading-tight">TripSync</h1>
-            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v2.5.0</span>
+            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v2.5.1</span>
           </div>
           <p id="mode-badge" class="text-[11px] font-medium text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded inline-block truncate max-w-[170px] sm:max-w-none">尚未連線後端</p>
         </div>
@@ -91,7 +91,7 @@
             <i class="fa-solid fa-shield-halved text-xl"></i>
           </div>
           <h2 id="auth-heading" class="text-xl font-bold text-slate-900">登入管理您的行程</h2>
-          <p id="auth-subheading" class="text-xs sm:text-sm text-slate-500">系統依權限過濾，您只會看到自己參與的行程。</p>
+          <p id="auth-subheading" class="hidden text-xs sm:text-sm text-slate-500"></p>
         </div>
 
         <!-- 尚未設定 API_URL 提示 -->
@@ -728,17 +728,17 @@
 
   <!-- 頁尾版本號 -->
   <footer class="w-full max-w-3xl mx-auto px-4 py-6 text-center text-xs text-slate-400">
-    TripSync · 版本 <span id="app-version-footer">v2.5.0</span>
+    TripSync · 版本 <span id="app-version-footer">v2.5.1</span>
   </footer>
 
   <script>
     // =========================================================================
     // 1. 全域狀態與預設設定
     // =========================================================================
-    const APP_VERSION = 'v2.5.0';
+    const APP_VERSION = 'v2.5.1';
 
-    // ★ 請在此填入您部署完成的 Google Apps Script Web App 網址 (https://script.google.com/macros/s/.../exec)
-    const DEFAULT_API_URL = '';
+    // Google Apps Script Web App 後端網址
+    const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbyc1NVUZelAI4pDwkzLhT8lzGPW0GCSknoU_vqWQVmbtDHv2dJdQRLbvpLa2FLYw9w/exec';
 
     // 安全的 LocalStorage 存取（避免無痕或 iframe 限制拋錯）
     function safeGetStorage(key) {
@@ -1113,13 +1113,15 @@
         tabLogin.className = 'py-2 rounded-xl text-xs sm:text-sm font-bold transition text-slate-500 hover:text-slate-700';
         heading.textContent = '申請加入 TripSync';
         sub.textContent = '填寫資料送出申請，待管理員激活帳號後即可登入。';
+        sub.classList.remove('hidden');
       } else {
         regForm.classList.add('hidden');
         loginForm.classList.remove('hidden');
         tabLogin.className = 'py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-white text-blue-600 shadow-sm';
         tabReg.className = 'py-2 rounded-xl text-xs sm:text-sm font-bold transition text-slate-500 hover:text-slate-700';
         heading.textContent = '登入管理您的行程';
-        sub.textContent = '系統依權限過濾，您只會看到自己參與的行程。';
+        sub.textContent = '';
+        sub.classList.add('hidden');
       }
     }
 
