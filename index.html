@@ -73,7 +73,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="font-bold text-slate-900 text-base leading-tight">TripSync</h1>
-            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v2.11.0</span>
+            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v2.11.1</span>
           </div>
           <p id="mode-badge" class="text-[11px] font-medium text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded inline-block truncate max-w-[170px] sm:max-w-none">尚未連線後端</p>
         </div>
@@ -219,29 +219,22 @@
 
     <!-- ==================== 3. 單一行程詳情頁 ==================== -->
     <section id="trip-view" class="hidden space-y-5 animate-fade-up">
-      <!-- 行程大主題標頭橫幅卡（柔和清新的淡藍柔霧風格，與底下明細區分） -->
-      <div class="relative overflow-hidden bg-gradient-to-br from-sky-50 via-blue-50/85 to-indigo-50/75 text-slate-800 rounded-3xl p-5 sm:p-6 shadow-xs border border-blue-200/75 space-y-4">
+      <!-- 行程大主題標頭橫幅卡（柔和清新的淡藍柔霧風格，手機版標題與日期享完整寬度） -->
+      <div class="relative overflow-hidden bg-gradient-to-br from-sky-50 via-blue-50/85 to-indigo-50/75 text-slate-800 rounded-3xl p-4 sm:p-6 shadow-xs border border-blue-200/75 space-y-3.5">
         <!-- 輕量裝飾柔光 -->
         <div class="pointer-events-none absolute -top-12 -right-12 w-44 h-44 rounded-full bg-sky-200/35 blur-2xl"></div>
         <div class="pointer-events-none absolute -bottom-16 -left-10 w-40 h-40 rounded-full bg-indigo-200/30 blur-2xl"></div>
 
-        <div class="relative flex items-start justify-between gap-3">
-          <div class="flex items-start gap-3 min-w-0">
+        <!-- 頂部工具列：左側返回與標籤、右側功能按鈕，避免擠壓下方主題文字 -->
+        <div class="relative flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
             <button type="button" onclick="backToDashboard()" title="返回旅程列表"
-              class="mt-0.5 w-9 h-9 rounded-xl bg-white/90 hover:bg-white text-slate-600 hover:text-blue-600 border border-blue-200/70 shadow-2xs flex items-center justify-center shrink-0 transition">
+              class="w-9 h-9 rounded-xl bg-white/90 hover:bg-white text-slate-600 hover:text-blue-600 border border-blue-200/70 shadow-2xs flex items-center justify-center shrink-0 transition">
               <i class="fa-solid fa-arrow-left text-sm"></i>
             </button>
-            <div class="min-w-0 space-y-1">
-              <span class="inline-flex items-center gap-1 text-[10px] font-bold tracking-wider uppercase text-blue-700 bg-blue-100/80 px-2 py-0.5 rounded-md border border-blue-200/60">
-                <i class="fa-solid fa-compass text-[9px]"></i>旅程主題
-              </span>
-              <h2 id="trip-detail-title" class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight truncate">行程名稱</h2>
-              <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-slate-600 pt-0.5">
-                <span id="trip-detail-dates" class="inline-flex items-center gap-1 font-medium"><i class="fa-regular fa-calendar mr-0.5 text-blue-500"></i>--</span>
-                <span id="trip-detail-currency" class="px-2 py-0.5 rounded-full bg-white/90 border border-blue-200/70 text-blue-700 font-bold text-[11px]">JPY</span>
-                <span id="trip-detail-line-badge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-700 font-bold text-[11px]"></span>
-              </div>
-            </div>
+            <span class="inline-flex items-center gap-1 text-[11px] font-bold tracking-wider uppercase text-blue-700 bg-blue-100/80 px-2.5 py-1 rounded-lg border border-blue-200/60 shrink-0">
+              <i class="fa-solid fa-compass text-[10px]"></i>旅程主題
+            </span>
           </div>
 
           <div class="flex items-center gap-1.5 shrink-0">
@@ -259,6 +252,16 @@
               <i class="fa-solid fa-sliders"></i>
               <span class="hidden sm:inline">設定</span>
             </button>
+          </div>
+        </div>
+
+        <!-- 完整寬度主題標題與日期資訊 -->
+        <div class="relative space-y-2">
+          <h2 id="trip-detail-title" class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight break-words leading-snug">行程名稱</h2>
+          <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-slate-600">
+            <span id="trip-detail-dates" class="inline-flex items-center gap-1 font-medium whitespace-nowrap"><i class="fa-regular fa-calendar mr-0.5 text-blue-500"></i>--</span>
+            <span id="trip-detail-currency" class="px-2 py-0.5 rounded-full bg-white/90 border border-blue-200/70 text-blue-700 font-bold text-[11px]">JPY</span>
+            <span id="trip-detail-line-badge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-700 font-bold text-[11px]"></span>
           </div>
         </div>
 
@@ -1019,17 +1022,17 @@
 
   <!-- 頁尾版本號 -->
   <footer class="w-full max-w-3xl mx-auto px-4 py-6 text-center text-xs text-slate-400">
-    TripSync · 版本 <span id="app-version-footer">v2.11.0</span>
+    TripSync · 版本 <span id="app-version-footer">v2.11.1</span>
   </footer>
 
   <script>
     // =========================================================================
     // 1. 全域狀態、常數與安全儲存工具
     // =========================================================================
-    const APP_VERSION = 'v2.11.0';
+    const APP_VERSION = 'v2.11.1';
 
     // Google Apps Script Web App 後端網址（已內建您的專屬連線網址）
-    const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxh7tdNT3UNQAb5u_iE6Qo65mKO6pi93mEcmfRJz2ZIiEJbh1m-Iz7UyCmv10HxZqg/exec';
+    const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbyc1NVUZelAI4pDwkzLhT8lzGPW0GCSknoU_vqWQVmbtDHv2dJdQRLbvpLa2FLYw9w/exec';
     const API_URL = DEFAULT_API_URL;
 
     const CURRENCY_LIST = ['JPY', 'TWD', 'KRW', 'USD', 'EUR', 'THB', 'HKD', 'SGD', 'GBP', 'AUD', 'VND'];
@@ -1335,6 +1338,34 @@
       const query = loc || String(fallbackTitle || '').trim();
       if (!query) return '';
       return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+    }
+
+    /**
+     * 解析項目地點欄位：
+     * - 空白時不回傳 mapUrl，卡片不顯示地圖圖示
+     * - 若含 Google Maps 網址，僅保留點擊地圖圖示導航，隱藏冗長網址文字
+     * - 若為其他外部網址，改顯示一般外部連結圖示而非地圖圖示
+     */
+    function parseLocationInfo(location) {
+      const raw = String(location || '').trim();
+      if (!raw) return { mapUrl: '', displayText: '', extraUrl: '' };
+
+      const gmapMatch = raw.match(/https?:\/\/(?:maps\.app\.goo\.gl\/|goo\.gl\/maps\/|(?:www\.|maps\.)?google\.[a-z.]+\/maps)[^\s]*/i);
+      if (gmapMatch) {
+        const mapUrl = gmapMatch[0];
+        const restText = raw.replace(mapUrl, '').trim();
+        return { mapUrl, displayText: restText, extraUrl: '' };
+      }
+
+      if (/^https?:\/\//i.test(raw)) {
+        return { mapUrl: '', displayText: '', extraUrl: raw };
+      }
+
+      return {
+        mapUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(raw)}`,
+        displayText: raw,
+        extraUrl: ''
+      };
     }
 
     function getMapTarget(item) {
@@ -2105,10 +2136,38 @@
       });
 
       const specialTabs = [
-        { day: 0, label: '備選清單', icon: 'fa-bookmark', activeCls: 'bg-amber-500 text-white border-amber-500 shadow-sm', idleCls: 'bg-white text-slate-600 border-slate-200 hover:border-amber-300 hover:text-amber-700' },
-        { day: -1, label: '重要資訊', icon: 'fa-circle-info', activeCls: 'bg-indigo-600 text-white border-indigo-600 shadow-sm', idleCls: 'bg-white text-slate-600 border-slate-200 hover:border-indigo-300 hover:text-indigo-700' },
-        { day: -2, label: '分帳記帳', icon: 'fa-receipt', activeCls: 'bg-emerald-600 text-white border-emerald-600 shadow-sm', idleCls: 'bg-white text-slate-600 border-slate-200 hover:border-emerald-300 hover:text-emerald-700' },
-        { day: -3, label: '行前清單', icon: 'fa-list-check', activeCls: 'bg-rose-600 text-white border-rose-600 shadow-sm', idleCls: 'bg-white text-slate-600 border-slate-200 hover:border-rose-300 hover:text-rose-700' }
+        {
+          day: 0,
+          label: '備選清單',
+          icon: 'fa-bookmark',
+          activeCls: 'bg-amber-500 text-white border-amber-600 shadow-sm ring-2 ring-amber-200',
+          idleCls: 'bg-amber-50 text-amber-800 border-amber-200/90 hover:bg-amber-100 hover:border-amber-300',
+          idleBadgeCls: 'bg-amber-200/80 text-amber-900'
+        },
+        {
+          day: -1,
+          label: '重要資訊',
+          icon: 'fa-circle-info',
+          activeCls: 'bg-indigo-600 text-white border-indigo-700 shadow-sm ring-2 ring-indigo-200',
+          idleCls: 'bg-indigo-50 text-indigo-800 border-indigo-200/90 hover:bg-indigo-100 hover:border-indigo-300',
+          idleBadgeCls: 'bg-indigo-200/80 text-indigo-900'
+        },
+        {
+          day: -2,
+          label: '分帳記帳',
+          icon: 'fa-receipt',
+          activeCls: 'bg-emerald-600 text-white border-emerald-700 shadow-sm ring-2 ring-emerald-200',
+          idleCls: 'bg-emerald-50 text-emerald-800 border-emerald-200/90 hover:bg-emerald-100 hover:border-emerald-300',
+          idleBadgeCls: 'bg-emerald-200/80 text-emerald-900'
+        },
+        {
+          day: -3,
+          label: '行前清單',
+          icon: 'fa-list-check',
+          activeCls: 'bg-rose-600 text-white border-rose-700 shadow-sm ring-2 ring-rose-200',
+          idleCls: 'bg-rose-50 text-rose-800 border-rose-200/90 hover:bg-rose-100 hover:border-rose-300',
+          idleBadgeCls: 'bg-rose-200/80 text-rose-900'
+        }
       ];
 
       const specialHtml = `
@@ -2121,7 +2180,7 @@
                 class="px-3 py-2 rounded-2xl border text-xs font-bold transition flex items-center justify-center gap-1.5 ${isAct ? t.activeCls : t.idleCls}">
                 <i class="fa-solid ${t.icon} text-[11px]"></i>
                 <span>${t.label}</span>
-                ${cnt > 0 ? `<span class="px-1.5 py-0.2 rounded-full text-[10px] ${isAct ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-500'}">${cnt}</span>` : ''}
+                ${cnt > 0 ? `<span class="px-1.5 py-0.2 rounded-full text-[10px] ${isAct ? 'bg-white/25 text-white' : t.idleBadgeCls}">${cnt}</span>` : ''}
               </button>`;
           }).join('')}
         </div>`;
@@ -2332,12 +2391,12 @@
       const cardsHtml = items.map((item, idx) => {
         const t = formatTime(item.time);
         const { meta, text } = parseItemMeta(item.notes);
-        const mapUrl = buildMapUrl(item.location, item.title);
+        const locInfo = parseLocationInfo(item.location);
         const isSynced = Boolean(meta.syncedFrom);
         const iid = escapeJsStr(item.id);
 
         const flightChip = (meta.dep || meta.arr)
-          ? `<div class="mt-1.5 inline-flex flex-wrap items-center gap-1.5 px-2.5 py-1 rounded-xl bg-sky-50 border border-sky-200/80 text-[11px] font-bold text-sky-800">
+          ? `<div class="inline-flex flex-wrap items-center gap-1.5 px-2.5 py-1 rounded-xl bg-sky-50 border border-sky-200/80 text-[11px] font-bold text-sky-800">
                <i class="fa-solid fa-plane text-sky-600"></i>
                <span>${escapeHtml(meta.dep || '')} ➔ ${escapeHtml(meta.arr || '')}</span>
                ${meta.arrTime ? `<span class="text-sky-600">（預計抵達 ${escapeHtml(meta.arrTime)}）</span>` : ''}
@@ -2374,34 +2433,24 @@
         }
 
         return `
-          <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs hover:border-blue-200 transition">
-            <div class="flex items-start justify-between gap-2.5">
-              <div class="flex items-start gap-3 min-w-0 flex-1">
-                <div class="shrink-0 w-14 text-center pt-0.5">
-                  ${t
-                    ? `<div class="px-2 py-1 rounded-xl bg-blue-50 border border-blue-200/70 text-blue-700 text-xs font-extrabold">${escapeHtml(t)}</div>`
-                    : `<div class="px-2 py-1 rounded-xl bg-slate-100 text-slate-400 text-[11px] font-semibold">彈性</div>`}
-                </div>
-                <div class="min-w-0 flex-1">
-                  <div class="flex flex-wrap items-center gap-1.5">
-                    <h4 class="text-sm sm:text-base font-extrabold text-slate-900 break-words">${escapeHtml(item.title)}</h4>
-                    ${syncedBadge}
-                  </div>
-                  ${flightChip}
-                  ${item.location ? `
-                    <div class="mt-1 flex items-center gap-1.5 text-xs text-slate-500">
-                      <i class="fa-solid fa-location-dot text-rose-400 text-[11px] shrink-0"></i>
-                      <a href="${escapeHtml(mapUrl)}" target="_blank" rel="noopener noreferrer"
-                        class="text-blue-600 hover:underline truncate">${escapeHtml(item.location)}</a>
-                    </div>` : ''}
-                  ${buildNotesHtml(text)}
-                </div>
+          <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200/80 shadow-2xs hover:border-blue-200 transition space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+                ${t
+                  ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-blue-50 border border-blue-200/70 text-blue-700 text-xs font-extrabold"><i class="fa-regular fa-clock text-[10px]"></i>${escapeHtml(t)}</span>`
+                  : `<span class="inline-flex items-center px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-500 text-[11px] font-semibold">彈性時間</span>`}
+                ${syncedBadge}
               </div>
               <div class="flex items-center gap-1 shrink-0">
-                ${mapUrl ? `
-                  <a href="${escapeHtml(mapUrl)}" target="_blank" rel="noopener noreferrer" title="Google Maps 導航"
+                ${locInfo.mapUrl ? `
+                  <a href="${escapeHtml(locInfo.mapUrl)}" target="_blank" rel="noopener noreferrer" title="Google Maps 導航"
                     class="w-8 h-8 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-600 flex items-center justify-center transition">
                     <i class="fa-solid fa-map-location-dot text-xs"></i>
+                  </a>` : ''}
+                ${locInfo.extraUrl ? `
+                  <a href="${escapeHtml(locInfo.extraUrl)}" target="_blank" rel="noopener noreferrer" title="開啟相關連結"
+                    class="w-8 h-8 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-600 flex items-center justify-center transition">
+                    <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
                   </a>` : ''}
                 <button type="button" onclick="openItemModal('${iid}')" title="編輯"
                   class="w-8 h-8 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 flex items-center justify-center transition">
@@ -2412,6 +2461,16 @@
                   <i class="fa-solid fa-trash-can text-xs"></i>
                 </button>
               </div>
+            </div>
+            <div class="space-y-1.5">
+              <h4 class="text-sm sm:text-base font-extrabold text-slate-900 break-words leading-snug">${escapeHtml(item.title)}</h4>
+              ${flightChip}
+              ${locInfo.displayText ? `
+                <div class="flex items-center gap-1.5 text-xs text-slate-500">
+                  <i class="fa-solid fa-location-dot text-rose-400 text-[11px] shrink-0"></i>
+                  <span class="break-words">${escapeHtml(locInfo.displayText)}</span>
+                </div>` : ''}
+              ${buildNotesHtml(text)}
             </div>
           </div>
           ${connectorHtml}`;
@@ -3062,28 +3121,22 @@
       const listHtml = filtered.map(item => {
         const { meta, text } = parseItemMeta(item.notes);
         const cat = meta.category || '景點';
-        const mapUrl = buildMapUrl(item.location, item.title);
+        const locInfo = parseLocationInfo(item.location);
         const iid = escapeJsStr(item.id);
         return `
-          <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs space-y-2">
-            <div class="flex items-start justify-between gap-2">
-              <div class="min-w-0 flex-1">
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <span class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200/80 text-[10px] font-bold">${escapeHtml(cat)}</span>
-                  <h4 class="text-sm sm:text-base font-extrabold text-slate-900 break-words">${escapeHtml(item.title)}</h4>
-                </div>
-                ${item.location ? `
-                  <div class="mt-1 flex items-center gap-1.5 text-xs text-slate-500">
-                    <i class="fa-solid fa-location-dot text-rose-400 text-[11px]"></i>
-                    <a href="${escapeHtml(mapUrl)}" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline truncate">${escapeHtml(item.location)}</a>
-                  </div>` : ''}
-                ${buildNotesHtml(text)}
-              </div>
+          <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200/80 shadow-2xs space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200/80 text-[10px] font-bold">${escapeHtml(cat)}</span>
               <div class="flex items-center gap-1 shrink-0">
-                ${mapUrl ? `
-                  <a href="${escapeHtml(mapUrl)}" target="_blank" rel="noopener noreferrer" title="Google Maps"
+                ${locInfo.mapUrl ? `
+                  <a href="${escapeHtml(locInfo.mapUrl)}" target="_blank" rel="noopener noreferrer" title="Google Maps"
                     class="w-8 h-8 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-600 flex items-center justify-center transition">
                     <i class="fa-solid fa-map-location-dot text-xs"></i>
+                  </a>` : ''}
+                ${locInfo.extraUrl ? `
+                  <a href="${escapeHtml(locInfo.extraUrl)}" target="_blank" rel="noopener noreferrer" title="開啟相關連結"
+                    class="w-8 h-8 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-600 flex items-center justify-center transition">
+                    <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
                   </a>` : ''}
                 <button type="button" onclick="openItemModal('${iid}')" title="編輯"
                   class="w-8 h-8 rounded-lg text-slate-400 hover:text-amber-600 hover:bg-amber-50 flex items-center justify-center transition">
@@ -3094,6 +3147,15 @@
                   <i class="fa-solid fa-trash-can text-xs"></i>
                 </button>
               </div>
+            </div>
+            <div class="space-y-1.5">
+              <h4 class="text-sm sm:text-base font-extrabold text-slate-900 break-words leading-snug">${escapeHtml(item.title)}</h4>
+              ${locInfo.displayText ? `
+                <div class="flex items-center gap-1.5 text-xs text-slate-500">
+                  <i class="fa-solid fa-location-dot text-rose-400 text-[11px] shrink-0"></i>
+                  <span class="break-words">${escapeHtml(locInfo.displayText)}</span>
+                </div>` : ''}
+              ${buildNotesHtml(text)}
             </div>
           </div>`;
       }).join('');
@@ -3286,7 +3348,7 @@
       const listHtml = filtered.map(item => {
         const { meta, text } = parseItemMeta(item.notes);
         const cat = meta.category || '其他';
-        const mapUrl = buildMapUrl(item.location, item.title);
+        const locInfo = parseLocationInfo(item.location);
         const iid = escapeJsStr(item.id);
         const syncDays = Array.isArray(meta.syncDays) && meta.syncDays.length
           ? meta.syncDays.map(Number).sort((a, b) => a - b)
@@ -3296,7 +3358,7 @@
           : '';
 
         const flightHtml = (meta.dep || meta.arr)
-          ? `<div class="mt-1.5 inline-flex flex-wrap items-center gap-1.5 px-2.5 py-1 rounded-xl bg-sky-50 border border-sky-200/80 text-[11px] font-bold text-sky-800">
+          ? `<div class="inline-flex flex-wrap items-center gap-1.5 px-2.5 py-1 rounded-xl bg-sky-50 border border-sky-200/80 text-[11px] font-bold text-sky-800">
                <i class="fa-solid fa-plane-departure text-sky-600"></i>
                <span>${escapeHtml(meta.dep || '')} ➔ ${escapeHtml(meta.arr || '')}</span>
                ${formatTime(item.time) ? `<span>(${escapeHtml(formatTime(item.time))}${meta.arrTime ? ' - ' + escapeHtml(meta.arrTime) : ''})</span>` : ''}
@@ -3304,30 +3366,27 @@
           : '';
 
         const syncTagsHtml = syncDays.length
-          ? `<div class="mt-2 flex flex-wrap items-center gap-1.5">
+          ? `<div class="flex flex-wrap items-center gap-1.5">
                ${dateRangeText ? `<span class="text-[11px] font-semibold text-indigo-700"><i class="fa-regular fa-calendar mr-1"></i>${escapeHtml(dateRangeText)}${formatTime(item.time) ? ' ' + escapeHtml(formatTime(item.time)) : ''}</span>` : ''}
                ${syncDays.map(d => `<button type="button" onclick="switchTab(${d})" class="px-2 py-0.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/80 text-indigo-700 text-[10px] font-bold transition">Day ${d} <i class="fa-solid fa-arrow-up-right-from-square text-[8px] ml-0.5"></i></button>`).join('')}
              </div>`
           : '';
 
         return `
-          <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs space-y-1.5">
-            <div class="flex items-start justify-between gap-2">
-              <div class="min-w-0 flex-1">
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200/80 text-[10px] font-bold">${escapeHtml(cat)}</span>
-                  <h4 class="text-sm sm:text-base font-extrabold text-slate-900 break-words">${escapeHtml(item.title)}</h4>
-                </div>
-                ${flightHtml}
-                ${syncTagsHtml}
-                ${item.location ? `
-                  <div class="mt-1.5 flex items-center gap-1.5 text-xs text-slate-500">
-                    <i class="fa-solid fa-location-dot text-rose-400 text-[11px]"></i>
-                    <a href="${escapeHtml(mapUrl)}" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline truncate">${escapeHtml(item.location)}</a>
-                  </div>` : ''}
-                ${buildNotesHtml(text)}
-              </div>
+          <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200/80 shadow-2xs space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200/80 text-[10px] font-bold">${escapeHtml(cat)}</span>
               <div class="flex items-center gap-1 shrink-0">
+                ${locInfo.mapUrl ? `
+                  <a href="${escapeHtml(locInfo.mapUrl)}" target="_blank" rel="noopener noreferrer" title="Google Maps 導航"
+                    class="w-8 h-8 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-600 flex items-center justify-center transition">
+                    <i class="fa-solid fa-map-location-dot text-xs"></i>
+                  </a>` : ''}
+                ${locInfo.extraUrl ? `
+                  <a href="${escapeHtml(locInfo.extraUrl)}" target="_blank" rel="noopener noreferrer" title="開啟相關連結"
+                    class="w-8 h-8 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-600 flex items-center justify-center transition">
+                    <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
+                  </a>` : ''}
                 <button type="button" onclick="openItemModal('${iid}')" title="編輯"
                   class="w-8 h-8 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 flex items-center justify-center transition">
                   <i class="fa-solid fa-pen text-xs"></i>
@@ -3337,6 +3396,17 @@
                   <i class="fa-solid fa-trash-can text-xs"></i>
                 </button>
               </div>
+            </div>
+            <div class="space-y-1.5">
+              <h4 class="text-sm sm:text-base font-extrabold text-slate-900 break-words leading-snug">${escapeHtml(item.title)}</h4>
+              ${flightHtml}
+              ${syncTagsHtml}
+              ${locInfo.displayText ? `
+                <div class="flex items-center gap-1.5 text-xs text-slate-500">
+                  <i class="fa-solid fa-location-dot text-rose-400 text-[11px] shrink-0"></i>
+                  <span class="break-words">${escapeHtml(locInfo.displayText)}</span>
+                </div>` : ''}
+              ${buildNotesHtml(text)}
             </div>
           </div>`;
       }).join('');
