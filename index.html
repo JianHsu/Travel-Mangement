@@ -73,7 +73,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="font-bold text-slate-900 text-base leading-tight">TripSync</h1>
-            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v2.11.1</span>
+            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v2.11.2</span>
           </div>
           <p id="mode-badge" class="text-[11px] font-medium text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded inline-block truncate max-w-[170px] sm:max-w-none">尚未連線後端</p>
         </div>
@@ -1022,161 +1022,79 @@
 
   <!-- 頁尾版本號 -->
   <footer class="w-full max-w-3xl mx-auto px-4 py-6 text-center text-xs text-slate-400">
-    TripSync · 版本 <span id="app-version-footer">v2.11.1</span>
+    TripSync · 版本 <span id="app-version-footer">v2.11.2</span>
   </footer>
 
   <script>
     // =========================================================================
     // 1. 全域狀態、常數與安全儲存工具
     // =========================================================================
-    const APP_VERSION = 'v2.11.1';
+    const APP_VERSION = 'v2.11.2';
 
-    // Google Apps Script Web App 後端網址（已內建您的專屬連線網址）
+    // Google Apps Script Web App 後端網址
     const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbyc1NVUZelAI4pDwkzLhT8lzGPW0GCSknoU_vqWQVmbtDHv2dJdQRLbvpLa2FLYw9w/exec';
-    const API_URL = DEFAULT_API_URL;
+    let API_URL = DEFAULT_API_URL;
 
-    const CURRENCY_LIST = ['JPY', 'TWD', 'KRW', 'USD', 'EUR', 'THB', 'HKD', 'SGD', 'GBP', 'AUD', 'VND'];
-
-    // 預設參考匯率（1 外幣 = ? TWD），僅於尚未抓取或離線時作預設參考
-    const DEFAULT_FX_RATES = {
-      TWD: 1,
-      JPY: 0.215,
-      KRW: 0.0235,
-      USD: 32.2,
-      EUR: 34.8,
-      THB: 0.92,
-      HKD: 4.12,
-      SGD: 24.1,
-      GBP: 40.8,
-      AUD: 21.0,
-      VND: 0.00128
-    };
-
-    const BACKLOG_CATEGORIES = ['景點', '美食', '購物', '體驗', '其他'];
-    const INFO_CATEGORIES = ['航班/交通', '住宿資訊', '票券/預約', '緊急聯絡', '其他'];
-    const AUTO_SYNC_DEFAULT_CATS = ['航班/交通', '住宿資訊', '票券/預約'];
-
-    // 內建台灣／亞洲常見航空公司與機場對照表（供航班查詢補位與格式化顯示）
-    const AIRLINE_MAP = {
-      JX: '星宇航空',
-      BR: '長榮航空',
-      CI: '中華航空',
-      IT: '台灣虎航',
-      JL: '日本航空',
-      NH: '全日空',
-      MM: '樂桃航空',
-      GK: '捷星日本',
-      TR: '酷航',
-      CX: '國泰航空',
-      HX: '香港航空',
-      UO: '香港快運',
-      KE: '大韓航空',
-      OZ: '韓亞航空',
-      TW: '德威航空',
-      LJ: '真航空',
-      '7C': '濟州航空',
-      SQ: '新加坡航空',
-      TG: '泰國國際航空',
-      SL: '泰國獅子航空',
-      VZ: '泰越捷航空',
-      VN: '越南航空',
-      VJ: '越捷航空',
-      UA: '聯合航空',
-      DL: '達美航空',
-      PR: '菲律賓航空',
-      D7: '亞航X',
-      AK: '亞洲航空'
-    };
-
-    const AIRPORT_MAP = {
-      TPE: 'TPE 台北桃園國際機場',
-      TSA: 'TSA 台北松山機場',
-      KHH: 'KHH 高雄國際機場',
-      RMQ: 'RMQ 臺中國際機場',
-      NRT: 'NRT 東京成田國際機場',
-      HND: 'HND 東京羽田國際機場',
-      KIX: 'KIX 大阪關西國際機場',
-      CTS: 'CTS 札幌新千歲機場',
-      FUK: 'FUK 福岡機場',
-      OKA: 'OKA 沖繩那霸機場',
-      NGO: 'NGO 名古屋中部國際機場',
-      SDJ: 'SDJ 仙台機場',
-      KMJ: 'KMJ 熊本機場',
-      HKD: 'HKD 函館機場',
-      AKJ: 'AKJ 旭川機場',
-      ICN: 'ICN 首爾仁川國際機場',
-      GMP: 'GMP 首爾金浦國際機場',
-      PUS: 'PUS 釜山金海國際機場',
-      CJU: 'CJU 濟州國際機場',
-      HKG: 'HKG 香港國際機場',
-      MFM: 'MFM 澳門國際機場',
-      BKK: 'BKK 曼谷蘇凡納布機場',
-      DMK: 'DMK 曼谷廊曼國際機場',
-      CNX: 'CNX 清邁國際機場',
-      SIN: 'SIN 新加坡樟宜機場',
-      SGN: 'SGN 胡志明市新山一機場',
-      HAN: 'HAN 河內內排國際機場',
-      DAD: 'DAD 峴港國際機場',
-      KUL: 'KUL 吉隆坡國際機場'
-    };
-
-    // 內建熱門航班參考時刻表（當外部即時查詢暫時限流時自動補位）
-    const POPULAR_FLIGHTS = {
-      JX800: { airline: '星宇航空', dep: 'TPE 台北桃園國際機場 T1', arr: 'NRT 東京成田國際機場 T2', depTime: '08:30', arrTime: '12:30' },
-      JX801: { airline: '星宇航空', dep: 'NRT 東京成田國際機場 T2', arr: 'TPE 台北桃園國際機場 T1', depTime: '13:40', arrTime: '16:35' },
-      JX802: { airline: '星宇航空', dep: 'TPE 台北桃園國際機場 T1', arr: 'NRT 東京成田國際機場 T2', depTime: '10:40', arrTime: '14:45' },
-      JX803: { airline: '星宇航空', dep: 'NRT 東京成田國際機場 T2', arr: 'TPE 台北桃園國際機場 T1', depTime: '16:00', arrTime: '18:55' },
-      JX820: { airline: '星宇航空', dep: 'TPE 台北桃園國際機場 T1', arr: 'KIX 大阪關西國際機場 T1', depTime: '07:40', arrTime: '11:10' },
-      JX821: { airline: '星宇航空', dep: 'KIX 大阪關西國際機場 T1', arr: 'TPE 台北桃園國際機場 T1', depTime: '12:20', arrTime: '14:25' },
-      JX850: { airline: '星宇航空', dep: 'TPE 台北桃園國際機場 T1', arr: 'CTS 札幌新千歲機場', depTime: '09:25', arrTime: '14:05' },
-      JX851: { airline: '星宇航空', dep: 'CTS 札幌新千歲機場', arr: 'TPE 台北桃園國際機場 T1', depTime: '15:20', arrTime: '18:55' },
-      BR198: { airline: '長榮航空', dep: 'TPE 台北桃園國際機場 T2', arr: 'NRT 東京成田國際機場 T1', depTime: '08:50', arrTime: '13:15' },
-      BR197: { airline: '長榮航空', dep: 'NRT 東京成田國際機場 T1', arr: 'TPE 台北桃園國際機場 T2', depTime: '14:15', arrTime: '17:05' },
-      BR192: { airline: '長榮航空', dep: 'TSA 台北松山機場 T1', arr: 'HND 東京羽田國際機場 T3', depTime: '07:45', arrTime: '11:45' },
-      BR191: { airline: '長榮航空', dep: 'HND 東京羽田國際機場 T3', arr: 'TSA 台北松山機場 T1', depTime: '12:40', arrTime: '15:05' },
-      BR132: { airline: '長榮航空', dep: 'TPE 台北桃園國際機場 T2', arr: 'KIX 大阪關西國際機場 T1', depTime: '08:30', arrTime: '12:10' },
-      BR131: { airline: '長榮航空', dep: 'KIX 大阪關西國際機場 T1', arr: 'TPE 台北桃園國際機場 T2', depTime: '13:10', arrTime: '15:05' },
-      BR116: { airline: '長榮航空', dep: 'TPE 台北桃園國際機場 T2', arr: 'CTS 札幌新千歲機場', depTime: '09:30', arrTime: '14:05' },
-      BR115: { airline: '長榮航空', dep: 'CTS 札幌新千歲機場', arr: 'TPE 台北桃園國際機場 T2', depTime: '15:20', arrTime: '18:50' },
-      CI100: { airline: '中華航空', dep: 'TPE 台北桃園國際機場 T2', arr: 'NRT 東京成田國際機場 T2', depTime: '09:30', arrTime: '13:30' },
-      CI101: { airline: '中華航空', dep: 'NRT 東京成田國際機場 T2', arr: 'TPE 台北桃園國際機場 T2', depTime: '14:35', arrTime: '17:40' },
-      CI220: { airline: '中華航空', dep: 'TSA 台北松山機場 T1', arr: 'HND 東京羽田國際機場 T3', depTime: '09:00', arrTime: '12:55' },
-      CI221: { airline: '中華航空', dep: 'HND 東京羽田國際機場 T3', arr: 'TSA 台北松山機場 T1', depTime: '14:15', arrTime: '16:55' },
-      CI130: { airline: '中華航空', dep: 'TPE 台北桃園國際機場 T2', arr: 'CTS 札幌新千歲機場', depTime: '08:35', arrTime: '13:15' },
-      CI131: { airline: '中華航空', dep: 'CTS 札幌新千歲機場', arr: 'TPE 台北桃園國際機場 T2', depTime: '14:40', arrTime: '18:15' },
-      CI156: { airline: '中華航空', dep: 'TPE 台北桃園國際機場 T2', arr: 'KIX 大阪關西國際機場 T1', depTime: '08:10', arrTime: '11:40' },
-      CI157: { airline: '中華航空', dep: 'KIX 大阪關西國際機場 T1', arr: 'TPE 台北桃園國際機場 T2', depTime: '12:50', arrTime: '15:00' },
-      NH852: { airline: '全日空', dep: 'TSA 台北松山機場 T1', arr: 'HND 東京羽田國際機場 T3', depTime: '13:30', arrTime: '17:30' },
-      NH854: { airline: '全日空', dep: 'TSA 台北松山機場 T1', arr: 'HND 東京羽田國際機場 T3', depTime: '16:50', arrTime: '20:50' },
-      NH851: { airline: '全日空', dep: 'HND 東京羽田國際機場 T3', arr: 'TSA 台北松山機場 T1', depTime: '09:40', arrTime: '12:30' },
-      NH853: { airline: '全日空', dep: 'HND 東京羽田國際機場 T3', arr: 'TSA 台北松山機場 T1', depTime: '12:40', arrTime: '15:45' },
-      JL096: { airline: '日本航空', dep: 'TSA 台北松山機場 T1', arr: 'HND 東京羽田國際機場 T3', depTime: '09:10', arrTime: '13:05' },
-      JL098: { airline: '日本航空', dep: 'TSA 台北松山機場 T1', arr: 'HND 東京羽田國際機場 T3', depTime: '15:35', arrTime: '19:25' },
-      IT200: { airline: '台灣虎航', dep: 'TPE 台北桃園國際機場 T1', arr: 'NRT 東京成田國際機場 T2', depTime: '06:35', arrTime: '10:35' },
-      IT201: { airline: '台灣虎航', dep: 'NRT 東京成田國際機場 T2', arr: 'TPE 台北桃園國際機場 T1', depTime: '12:30', arrTime: '15:45' },
-      IT234: { airline: '台灣虎航', dep: 'TPE 台北桃園國際機場 T1', arr: 'CTS 札幌新千歲機場', depTime: '06:20', arrTime: '10:55' },
-      IT235: { airline: '台灣虎航', dep: 'CTS 札幌新千歲機場', arr: 'TPE 台北桃園國際機場 T1', depTime: '11:55', arrTime: '15:35' }
-    };
-
-    // 全域執行狀態
     let currentUser = null;
     let tripsCache = [];
     let allItemsCache = [];
     let allUsersCache = [];
     let currentTrip = null;
-    let activeTab = 1; // >=1: 每日排程, 0: 備選清單, -1: 重要資訊, -2: 分帳記帳, -3: 行前清單
-    let backlogFilterCat = '全部';
-    let infoFilterCat = '全部';
-    let bpFilterCat = '全部';
-    let selectedRouteMode = 'transit';
-    let itemTimeExactMode = false;
-    let editingUserEmail = null;
-    let selectedInfoSyncDays = [];
+    let activeTab = 1;
     let pendingRestoreView = null;
-    let lastSyncTimeStr = '';
-    let isCloudSyncing = false;
+    let editingUserEmail = null;
+    let itemTimeExactMode = false;
+    let selectedInfoSyncDays = [];
+    let selectedRouteMode = 'transit';
+    let backlogFilterCat = '全部';
+    let bpFilterCat = '全部';
+    let infoFilterCat = '全部';
+    let modalFxDraftMeta = {};
+
+    const BACKLOG_CATEGORIES = ['景點', '餐廳', '購物', '咖啡/甜點', '體驗', '其他'];
+    const INFO_CATEGORIES = ['航班/交通', '住宿資訊', '票券/預約', '保險/文件', '緊急聯絡', '其他'];
+    const AUTO_SYNC_DEFAULT_CATS = ['航班/交通', '住宿資訊', '票券/預約'];
+    const CURRENCY_LIST = ['TWD', 'JPY', 'KRW', 'USD', 'EUR', 'THB', 'HKD', 'SGD', 'GBP', 'AUD', 'VND'];
+    const DEFAULT_FX_RATES = {
+      TWD: 1, JPY: 0.215, KRW: 0.0235, USD: 32.2, EUR: 34.8,
+      THB: 0.92, HKD: 4.12, SGD: 24.1, GBP: 40.8, AUD: 21.0, VND: 0.00128
+    };
     let fxRates = Object.assign({}, DEFAULT_FX_RATES);
-    let modalFxDraftMeta = { source: 'default', actualDate: '', isFuture: false };
+
+    const AIRLINE_MAP = {
+      JX: '星宇航空', BR: '長榮航空', CI: '中華航空', IT: '台灣虎航',
+      NH: '全日空', JL: '日本航空', MM: '樂桃航空', GK: '捷星日本',
+      CX: '國泰航空', KE: '大韓航空', OZ: '韓亞航空', SQ: '新加坡航空',
+      TG: '泰國航空', TR: '酷航', SL: '泰獅航', FD: '亞洲航空',
+      AE: '華信航空', B7: '立榮航空', UA: '聯合航空', DL: '達美航空'
+    };
+
+    const AIRPORT_MAP = {
+      TPE: 'TPE 桃園機場', TSA: 'TSA 松山機場', KHH: 'KHH 小港機場', RMQ: 'RMQ 台中機場',
+      NRT: 'NRT 成田機場', HND: 'HND 羽田機場', KIX: 'KIX 關西機場', CTS: 'CTS 新千歲機場',
+      FUK: 'FUK 福岡機場', OKA: 'OKA 那霸機場', NGO: 'NGO 中部國際機場', SDJ: 'SDJ 仙台機場',
+      ICN: 'ICN 仁川機場', GMP: 'GMP 金浦機場', PUS: 'PUS 金海機場', CJU: 'CJU 濟州機場',
+      BKK: 'BKK 素萬那普', DMK: 'DMK 廊曼機場', HKG: 'HKG 香港機場', SIN: 'SIN 樟宜機場'
+    };
+
+    const POPULAR_FLIGHTS = {
+      JX800: { airline: '星宇航空', dep: 'TPE 桃園 T1', arr: 'NRT 成田 T2', depTime: '08:30', arrTime: '12:45' },
+      JX801: { airline: '星宇航空', dep: 'NRT 成田 T2', arr: 'TPE 桃園 T1', depTime: '13:55', arrTime: '16:45' },
+      JX820: { airline: '星宇航空', dep: 'TPE 桃園 T1', arr: 'KIX 關西 T1', depTime: '07:40', arrTime: '11:15' },
+      JX821: { airline: '星宇航空', dep: 'KIX 關西 T1', arr: 'TPE 桃園 T1', depTime: '12:25', arrTime: '14:35' },
+      JX850: { airline: '星宇航空', dep: 'TPE 桃園 T1', arr: 'CTS 新千歲', depTime: '10:05', arrTime: '14:45' },
+      JX851: { airline: '星宇航空', dep: 'CTS 新千歲', arr: 'TPE 桃園 T1', depTime: '16:00', arrTime: '19:35' },
+      BR198: { airline: '長榮航空', dep: 'TPE 桃園 T2', arr: 'NRT 成田 T1', depTime: '08:50', arrTime: '13:15' },
+      BR197: { airline: '長榮航空', dep: 'NRT 成田 T1', arr: 'TPE 桃園 T2', depTime: '14:15', arrTime: '16:55' },
+      BR116: { airline: '長榮航空', dep: 'TPE 桃園 T2', arr: 'CTS 新千歲', depTime: '09:30', arrTime: '14:05' },
+      BR115: { airline: '長榮航空', dep: 'CTS 新千歲', arr: 'TPE 桃園 T2', depTime: '15:20', arrTime: '19:05' },
+      CI100: { airline: '中華航空', dep: 'TPE 桃園 T2', arr: 'NRT 成田 T2', depTime: '09:30', arrTime: '13:30' },
+      CI101: { airline: '中華航空', dep: 'NRT 成田 T2', arr: 'TPE 桃園 T2', depTime: '14:35', arrTime: '17:40' },
+      CI130: { airline: '中華航空', dep: 'TPE 桃園 T2', arr: 'CTS 新千歲', depTime: '08:35', arrTime: '13:15' },
+      CI131: { airline: '中華航空', dep: 'CTS 新千歲', arr: 'TPE 桃園 T2', depTime: '14:40', arrTime: '18:15' },
+      IT200: { airline: '台灣虎航', dep: 'TPE 桃園 T1', arr: 'NRT 成田 T2', depTime: '06:35', arrTime: '10:35' },
+      IT234: { airline: '台灣虎航', dep: 'TPE 桃園 T1', arr: 'CTS 新千歲', depTime: '06:20', arrTime: '10:55' }
+    };
 
     function safeGetStorage(key) {
       try { return localStorage.getItem(key); } catch (e) { return null; }
@@ -1188,9 +1106,6 @@
       try { localStorage.removeItem(key); } catch (e) {}
     }
 
-    // =========================================================================
-    // 2. 共用格式化、Meta 編解碼、快取與 UI 工具
-    // =========================================================================
     function escapeHtml(str) {
       return String(str == null ? '' : str)
         .replace(/&/g, '&amp;')
@@ -1205,54 +1120,124 @@
         .replace(/\\/g, '\\\\')
         .replace(/'/g, "\\'")
         .replace(/"/g, '&quot;')
-        .replace(/\n/g, '\\n');
+        .replace(/\r?\n/g, ' ');
     }
 
     function normalizeEmail(email) {
       return String(email || '').trim().toLowerCase();
     }
 
+    function generateId(prefix = 'id') {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
     function isAdmin() {
       return Boolean(currentUser && String(currentUser.role || '').toLowerCase() === 'admin');
     }
 
-    function generateId(prefix) {
-      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const el = document.createElement('div');
+      const colorMap = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-red-600 text-white',
+        info: 'bg-slate-800 text-white'
+      };
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-2xl shadow-lg text-xs sm:text-sm font-bold leading-snug max-w-full break-words animate-fade-up ${colorMap[type] || colorMap.info}`;
+      el.textContent = String(message || '');
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.2s ease';
+        setTimeout(() => el.remove(), 220);
+      }, type === 'error' ? 4200 : 2800);
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    }
+
+    // 兩段式內嵌確認按鈕（取代原生 confirm()，相容所有手機與 iFrame 環境）
+    function confirmActionButton(btnEl, confirmText = '確認刪除') {
+      if (!btnEl) return true;
+      if (btnEl.dataset.confirmPending === '1') {
+        clearTimeout(Number(btnEl.dataset.confirmTimer || 0));
+        btnEl.dataset.confirmPending = '0';
+        if (btnEl.dataset.origHtml) btnEl.innerHTML = btnEl.dataset.origHtml;
+        if (btnEl.dataset.origClass) btnEl.className = btnEl.dataset.origClass;
+        return true;
+      }
+      btnEl.dataset.origHtml = btnEl.innerHTML;
+      btnEl.dataset.origClass = btnEl.className;
+      btnEl.dataset.confirmPending = '1';
+      btnEl.className = 'px-2.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold transition shrink-0 shadow-xs';
+      btnEl.textContent = confirmText;
+      const timer = setTimeout(() => {
+        if (btnEl.dataset.confirmPending === '1') {
+          btnEl.dataset.confirmPending = '0';
+          btnEl.innerHTML = btnEl.dataset.origHtml;
+          btnEl.className = btnEl.dataset.origClass;
+        }
+      }, 3200);
+      btnEl.dataset.confirmTimer = String(timer);
+      return false;
+    }
+
+    function handleHorizontalWheel(event, el) {
+      if (!el || el.scrollWidth <= el.clientWidth) return;
+      if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) {
+        event.preventDefault();
+        el.scrollLeft += event.deltaY;
+      }
+    }
+
+    function copyToClipboard(text) {
+      const ta = document.createElement('textarea');
+      ta.value = String(text || '');
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      return ok;
     }
 
     function formatDate(val) {
-      if (!val) return '';
-      const s = String(val).trim();
-      const m = s.match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
-      if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
-      const d = new Date(s);
-      if (!isNaN(d.getTime())) {
-        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-      }
-      return '';
+      const s = String(val || '').trim();
+      const m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (!m) return '';
+      return `${m[1]}-${String(Number(m[2])).padStart(2, '0')}-${String(Number(m[3])).padStart(2, '0')}`;
     }
 
     function formatTime(val) {
-      if (!val) return '';
-      const s = String(val).trim();
-      const m = s.match(/(\d{1,2}):(\d{2})/);
+      const m = String(val || '').trim().match(/(\d{1,2}):(\d{2})/);
       if (!m) return '';
       const h = Number(m[1]);
-      const mm = Number(m[2]);
-      if (h < 0 || h > 23 || mm < 0 || mm > 59) return '';
-      return `${String(h).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+      const min = Number(m[2]);
+      if (h < 0 || h > 23 || min < 0 || min > 59) return '';
+      return `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
     }
 
     function getTodayIso() {
-      const now = new Date();
-      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
 
     function addDaysToIso(isoStr, offsetDays) {
-      const d = formatDate(isoStr);
-      if (!d) return '';
-      const [y, m, day] = d.split('-').map(Number);
-      const dt = new Date(Date.UTC(y, m - 1, day + Number(offsetDays || 0)));
+      const clean = formatDate(isoStr);
+      if (!clean) return '';
+      const [y, m, d] = clean.split('-').map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d + Number(offsetDays || 0)));
       return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
     }
 
@@ -1260,9 +1245,9 @@
       const s = formatDate(startIso);
       const e = formatDate(endIso);
       if (!s || !e) return 0;
-      const a = s.split('-').map(Number);
-      const b = e.split('-').map(Number);
-      return Math.round((Date.UTC(b[0], b[1] - 1, b[2]) - Date.UTC(a[0], a[1] - 1, a[2])) / 86400000);
+      const [y1, m1, d1] = s.split('-').map(Number);
+      const [y2, m2, d2] = e.split('-').map(Number);
+      return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000);
     }
 
     function getTripDays(trip) {
@@ -1272,32 +1257,12 @@
     }
 
     function formatShortDateWithWeekday(isoStr) {
-      const d = formatDate(isoStr);
-      if (!d) return '';
-      const [y, m, day] = d.split('-').map(Number);
-      const w = ['日', '一', '二', '三', '四', '五', '六'][new Date(Date.UTC(y, m - 1, day)).getUTCDay()];
-      return `${m}/${day} (${w})`;
-    }
-
-    function getTripMemberEmails(trip) {
-      if (!trip) return [];
-      const set = new Set();
-      if (trip.owner) set.add(normalizeEmail(trip.owner));
-      String(trip.members || '')
-        .split(/[,;\s]+/)
-        .map(normalizeEmail)
-        .filter(Boolean)
-        .forEach(em => set.add(em));
-      return Array.from(set);
-    }
-
-    function getMemberName(email) {
-      const em = normalizeEmail(email);
-      if (!em) return '未知';
-      const u = allUsersCache.find(x => normalizeEmail(x.email) === em);
-      if (u && u.name) return u.name;
-      if (currentUser && normalizeEmail(currentUser.email) === em && currentUser.name) return currentUser.name;
-      return em.split('@')[0];
+      const clean = formatDate(isoStr);
+      if (!clean) return '';
+      const [y, m, d] = clean.split('-').map(Number);
+      const weekdays = ['日', '一', '二', '三', '四', '五', '六'];
+      const wd = weekdays[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+      return `${m}/${d} (${wd})`;
     }
 
     function parseItemMeta(notes) {
@@ -1306,7 +1271,7 @@
       let text = raw;
       const patterns = [/\[\[META:(\{[\s\S]*?\})\]\]\s*/g, /\[META:(\{[\s\S]*?\})\]\s*/g];
       patterns.forEach(re => {
-        text = text.replace(re, (_, jsonStr) => {
+        text = text.replace(re, (full, jsonStr) => {
           try {
             const parsed = JSON.parse(jsonStr);
             if (parsed && typeof parsed === 'object') meta = Object.assign({}, meta, parsed);
@@ -1322,49 +1287,26 @@
     }
 
     function encodeItemMeta(meta, text) {
-      const cleanMeta = {};
-      Object.keys(meta || {}).forEach(k => {
-        if (meta[k] !== undefined && meta[k] !== null && meta[k] !== '') cleanMeta[k] = meta[k];
-      });
-      const hasMeta = Object.keys(cleanMeta).length > 0;
       const cleanText = String(text || '').trim();
+      const hasMeta = meta && typeof meta === 'object' && Object.keys(meta).length > 0;
       if (!hasMeta) return cleanText;
-      return `[[META:${JSON.stringify(cleanMeta)}]]${cleanText ? '\n' + cleanText : ''}`;
+      return `[[META:${JSON.stringify(meta)}]]${cleanText ? '\n' + cleanText : ''}`;
     }
 
-    function buildMapUrl(location, fallbackTitle) {
-      const loc = String(location || '').trim();
-      if (/^https?:\/\//i.test(loc)) return loc;
-      const query = loc || String(fallbackTitle || '').trim();
-      if (!query) return '';
-      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
-    }
-
-    /**
-     * 解析項目地點欄位：
-     * - 空白時不回傳 mapUrl，卡片不顯示地圖圖示
-     * - 若含 Google Maps 網址，僅保留點擊地圖圖示導航，隱藏冗長網址文字
-     * - 若為其他外部網址，改顯示一般外部連結圖示而非地圖圖示
-     */
+    // 解析地點與連結：隱藏冗長 Google Maps 網址文字，未填寫連結/地址時不顯示地圖圖示
     function parseLocationInfo(location) {
       const raw = String(location || '').trim();
-      if (!raw) return { mapUrl: '', displayText: '', extraUrl: '' };
-
-      const gmapMatch = raw.match(/https?:\/\/(?:maps\.app\.goo\.gl\/|goo\.gl\/maps\/|(?:www\.|maps\.)?google\.[a-z.]+\/maps)[^\s]*/i);
-      if (gmapMatch) {
-        const mapUrl = gmapMatch[0];
-        const restText = raw.replace(mapUrl, '').trim();
-        return { mapUrl, displayText: restText, extraUrl: '' };
-      }
-
+      if (!raw) return { mapUrl: '', extraUrl: '', displayText: '' };
       if (/^https?:\/\//i.test(raw)) {
-        return { mapUrl: '', displayText: '', extraUrl: raw };
+        const isGoogleMaps = /maps\.google\.|google\.[^/]+\/maps|maps\.app\.goo\.gl|goo\.gl\/maps/i.test(raw);
+        return isGoogleMaps
+          ? { mapUrl: raw, extraUrl: '', displayText: '' }
+          : { mapUrl: '', extraUrl: raw, displayText: '' };
       }
-
       return {
         mapUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(raw)}`,
-        displayText: raw,
-        extraUrl: ''
+        extraUrl: '',
+        displayText: raw
       };
     }
 
@@ -1375,108 +1317,64 @@
       return String(item.title || '').trim();
     }
 
-    function showToast(message, type = 'info') {
-      const container = document.getElementById('toast-container');
-      if (!container) return;
-      const styles = {
-        success: 'bg-emerald-600 text-white',
-        error: 'bg-red-600 text-white',
-        info: 'bg-slate-800 text-white'
+    function upsertLocalItem(itemObj) {
+      const idx = allItemsCache.findIndex(i => String(i.id) === String(itemObj.id));
+      if (idx >= 0) allItemsCache[idx] = itemObj;
+      else allItemsCache.push(itemObj);
+    }
+
+    function getTripMemberEmails(trip) {
+      if (!trip) return [];
+      const list = [];
+      const pushUnique = (em) => {
+        const clean = normalizeEmail(em);
+        if (clean && !list.includes(clean)) list.push(clean);
       };
-      const icons = {
-        success: 'fa-circle-check',
-        error: 'fa-circle-exclamation',
-        info: 'fa-circle-info'
-      };
-      const el = document.createElement('div');
-      el.className = `pointer-events-auto px-4 py-2.5 rounded-2xl shadow-lg text-xs sm:text-sm font-semibold flex items-center gap-2 animate-fade-up ${styles[type] || styles.info}`;
-      el.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} shrink-0"></i><span class="break-words">${escapeHtml(message)}</span>`;
-      container.appendChild(el);
-      setTimeout(() => {
-        el.style.opacity = '0';
-        el.style.transition = 'opacity 0.25s ease';
-        setTimeout(() => el.remove(), 260);
-      }, type === 'error' ? 4200 : 2600);
+      if (trip.owner) pushUnique(trip.owner);
+      String(trip.members || '').split(/[,;\s]+/).forEach(pushUnique);
+      return list;
     }
 
-    function openModal(id) {
-      const el = document.getElementById(id);
-      if (el) el.classList.remove('hidden');
+    function getMemberName(email) {
+      const em = normalizeEmail(email);
+      if (!em) return '未知';
+      const found = allUsersCache.find(u => normalizeEmail(u.email) === em);
+      if (found && found.name) return found.name;
+      if (currentUser && normalizeEmail(currentUser.email) === em && currentUser.name) return currentUser.name;
+      return em.split('@')[0];
     }
 
-    function closeModal(id) {
-      const el = document.getElementById(id);
-      if (el) el.classList.add('hidden');
-    }
-
-    // 雙擊確認按鈕工具（避免使用 alert / confirm）
-    function confirmActionButton(btnEl, confirmLabel = '再點確認') {
-      if (!btnEl) return true;
-      if (btnEl.dataset.confirmPending === '1') {
-        btnEl.dataset.confirmPending = '';
-        if (btnEl._confirmTimer) clearTimeout(btnEl._confirmTimer);
-        return true;
+    // =========================================================================
+    // 2. API 通訊、Session Token 驗證與離線快取管理
+    // =========================================================================
+    async function callApi(payload) {
+      if (!API_URL) throw new Error('尚未設定後端試算表連線網址');
+      const body = Object.assign({}, payload);
+      if (currentUser && currentUser.token && !body.token) {
+        body.token = currentUser.token;
       }
-      const origHtml = btnEl.innerHTML;
-      const origClass = btnEl.className;
-      btnEl.dataset.confirmPending = '1';
-      btnEl.innerHTML = `<span class="text-[11px] font-bold whitespace-nowrap px-1">${escapeHtml(confirmLabel)}</span>`;
-      btnEl.className = origClass.replace(/w-\d+/, 'px-2') + ' !bg-red-600 !text-white';
-      btnEl._confirmTimer = setTimeout(() => {
-        if (btnEl.dataset.confirmPending === '1') {
-          btnEl.dataset.confirmPending = '';
-          btnEl.innerHTML = origHtml;
-          btnEl.className = origClass;
+      const resp = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(body)
+      });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const json = await resp.json();
+      if (!json || !json.ok) {
+        if (json && json.code === 'AUTH_EXPIRED' && currentUser) {
+          currentUser = null;
+          safeRemoveStorage('tripsync_session');
+          showLoginView();
         }
-      }, 3200);
-      return false;
-    }
-
-    function handleHorizontalWheel(e, el) {
-      if (!el || el.scrollWidth <= el.clientWidth) return;
-      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-        e.preventDefault();
-        el.scrollLeft += e.deltaY;
+        throw new Error((json && json.error) || '操作失敗，請稍後再試');
       }
-    }
-
-    function updateConnectionBadge(customText, tone) {
-      const badge = document.getElementById('mode-badge');
-      const warn = document.getElementById('no-api-warning');
-      if (warn) warn.classList.toggle('hidden', Boolean(API_URL));
-      if (!badge) return;
-
-      if (!API_URL) {
-        badge.textContent = '尚未連線後端';
-        badge.className = 'text-[11px] font-medium text-amber-700 bg-amber-100 px-1.5 py-0.5 rounded inline-block truncate max-w-[170px] sm:max-w-none';
-        return;
-      }
-      if (customText) {
-        badge.textContent = customText;
-        const toneMap = {
-          syncing: 'text-blue-700 bg-blue-100',
-          ok: 'text-emerald-700 bg-emerald-100',
-          error: 'text-red-700 bg-red-100'
-        };
-        badge.className = `text-[11px] font-medium px-1.5 py-0.5 rounded inline-block truncate max-w-[180px] sm:max-w-none ${toneMap[tone] || 'text-slate-600 bg-slate-100'}`;
-        return;
-      }
-      if (lastSyncTimeStr) {
-        badge.textContent = `已同步 ${lastSyncTimeStr}`;
-        badge.className = 'text-[11px] font-medium text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded inline-block truncate max-w-[180px] sm:max-w-none';
-      } else {
-        badge.textContent = 'Google 試算表已連線';
-        badge.className = 'text-[11px] font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded inline-block truncate max-w-[180px] sm:max-w-none';
-      }
-    }
-
-    function cacheKeyForUser(email) {
-      return `tripsync_cache_${normalizeEmail(email)}`;
+      return json;
     }
 
     function saveLocalCache() {
       if (!currentUser || !currentUser.email) return;
-      safeSetStorage(cacheKeyForUser(currentUser.email), JSON.stringify({
+      const key = 'tripsync_cache_' + normalizeEmail(currentUser.email);
+      safeSetStorage(key, JSON.stringify({
         trips: tripsCache,
         items: allItemsCache,
         users: allUsersCache
@@ -1484,82 +1382,93 @@
     }
 
     function loadLocalCache(email) {
-      const raw = safeGetStorage(cacheKeyForUser(email));
+      const raw = safeGetStorage('tripsync_cache_' + normalizeEmail(email));
       if (!raw) return;
       try {
-        const data = JSON.parse(raw);
-        if (Array.isArray(data.trips)) tripsCache = data.trips;
-        if (Array.isArray(data.items)) allItemsCache = data.items;
-        if (Array.isArray(data.users)) allUsersCache = data.users;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.trips)) tripsCache = parsed.trips;
+        if (Array.isArray(parsed.items)) allItemsCache = parsed.items;
+        if (Array.isArray(parsed.users)) allUsersCache = parsed.users;
       } catch (e) {}
     }
 
     function saveLastView(tripId, tab) {
       if (!currentUser || !currentUser.email) return;
-      safeSetStorage(`tripsync_lastview_${normalizeEmail(currentUser.email)}`, JSON.stringify({
-        tripId: tripId || '',
-        tab: tab !== undefined ? tab : 1
-      }));
+      const key = 'tripsync_last_view_' + normalizeEmail(currentUser.email);
+      if (!tripId) {
+        safeRemoveStorage(key);
+        return;
+      }
+      safeSetStorage(key, JSON.stringify({ tripId: String(tripId), tab: Number(tab) }));
     }
 
     function loadLastView(email) {
-      const raw = safeGetStorage(`tripsync_lastview_${normalizeEmail(email)}`);
+      const raw = safeGetStorage('tripsync_last_view_' + normalizeEmail(email));
       if (!raw) return null;
       try { return JSON.parse(raw); } catch (e) { return null; }
     }
 
-    function upsertLocalItem(itemObj) {
-      const idx = allItemsCache.findIndex(i => String(i.id) === String(itemObj.id));
-      if (idx >= 0) allItemsCache[idx] = itemObj;
-      else allItemsCache.push(itemObj);
+    function updateConnectionBadge() {
+      const badge = document.getElementById('mode-badge');
+      const warn = document.getElementById('no-api-warning');
+      if (API_URL) {
+        badge.textContent = '雲端試算表已連線';
+        badge.className = 'text-[11px] font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded inline-block truncate max-w-[170px] sm:max-w-none';
+        if (warn) warn.classList.add('hidden');
+      } else {
+        badge.textContent = '尚未連線後端';
+        badge.className = 'text-[11px] font-medium text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded inline-block truncate max-w-[170px] sm:max-w-none';
+        if (warn) warn.classList.remove('hidden');
+      }
+    }
+
+    function updateHeaderUserUI() {
+      const menu = document.getElementById('user-menu');
+      const adminBtn = document.getElementById('admin-users-btn');
+      const createTripBtn = document.getElementById('create-trip-btn');
+      const pendingBadge = document.getElementById('pending-users-badge');
+
+      if (!currentUser) {
+        menu.classList.add('hidden');
+        return;
+      }
+
+      menu.classList.remove('hidden');
+      const name = currentUser.name || currentUser.email.split('@')[0];
+      document.getElementById('user-name-label').textContent = name;
+      document.getElementById('user-avatar').textContent = name.charAt(0).toUpperCase();
+
+      const admin = isAdmin();
+      adminBtn.classList.toggle('hidden', !admin);
+      if (createTripBtn) createTripBtn.classList.toggle('hidden', !admin);
+
+      if (admin) {
+        const alertCount = allUsersCache.filter(u => {
+          const st = String(u.status || '').toLowerCase();
+          return st === 'pending' || st === 'locked';
+        }).length;
+        if (alertCount > 0) {
+          pendingBadge.textContent = alertCount;
+          pendingBadge.classList.remove('hidden');
+        } else {
+          pendingBadge.classList.add('hidden');
+        }
+      }
+    }
+
+    function handleBrandClick() {
+      if (currentUser) backToDashboard();
     }
 
     // =========================================================================
-    // 3. API 請求、登入／註冊申請與自動雲端同步
+    // 3. 登入、註冊申請、登出與自動雲端同步
     // =========================================================================
-    function forceLogoutExpired(message) {
-      currentUser = null;
-      currentTrip = null;
-      tripsCache = [];
-      allItemsCache = [];
-      allUsersCache = [];
-      safeRemoveStorage('tripsync_session');
-      showLoginView();
-      if (message) showToast(message, 'error');
-    }
-
-    async function callApi(payload, requireAuth = true) {
-      if (!API_URL) throw new Error('尚未設定 Google Apps Script 連線網址');
-      const bodyObj = Object.assign({}, payload);
-      if (requireAuth) {
-        if (!currentUser || !currentUser.token) {
-          throw new Error('登入憑證已失效，請重新登入');
-        }
-        bodyObj.token = currentUser.token;
-      }
-
-      const sep = API_URL.includes('?') ? '&' : '?';
-      const resp = await fetch(`${API_URL}${sep}_t=${Date.now()}`, {
-        method: 'POST',
-        cache: 'no-store',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(bodyObj)
-      });
-
-      const text = await resp.text();
-      let json;
-      try {
-        json = JSON.parse(text);
-      } catch (e) {
-        throw new Error('伺服器回應格式異常，請確認 GAS 已正確部署');
-      }
-      if (!json || !json.ok) {
-        if (requireAuth && json && json.code === 'AUTH_EXPIRED') {
-          forceLogoutExpired(json.error || '登入已過期，請重新登入');
-        }
-        throw new Error((json && json.error) || '請求失敗');
-      }
-      return json;
+    function showLoginView() {
+      document.getElementById('login-view').classList.remove('hidden');
+      document.getElementById('dashboard-view').classList.add('hidden');
+      document.getElementById('trip-view').classList.add('hidden');
+      updateHeaderUserUI();
+      updateConnectionBadge();
     }
 
     function switchAuthTab(tab) {
@@ -1567,12 +1476,10 @@
       document.getElementById('login-form').classList.toggle('hidden', !isLogin);
       document.getElementById('register-form').classList.toggle('hidden', isLogin);
       document.getElementById('auth-heading').textContent = isLogin ? '登入管理您的行程' : '申請加入 TripSync';
-      const loginBtn = document.getElementById('auth-tab-login');
-      const regBtn = document.getElementById('auth-tab-register');
-      loginBtn.className = isLogin
+      document.getElementById('auth-tab-login').className = isLogin
         ? 'py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-white text-blue-600 shadow-sm'
         : 'py-2 rounded-xl text-xs sm:text-sm font-bold transition text-slate-500 hover:text-slate-700';
-      regBtn.className = !isLogin
+      document.getElementById('auth-tab-register').className = !isLogin
         ? 'py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-white text-indigo-600 shadow-sm'
         : 'py-2 rounded-xl text-xs sm:text-sm font-bold transition text-slate-500 hover:text-slate-700';
     }
@@ -1581,34 +1488,24 @@
       e.preventDefault();
       const email = normalizeEmail(document.getElementById('login-email').value);
       const pin = document.getElementById('login-pin').value.trim();
-      const btn = document.getElementById('login-submit-btn');
       if (!email || !pin) return;
 
+      const btn = document.getElementById('login-submit-btn');
       btn.disabled = true;
-      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>驗證並同步中...</span>';
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>驗證中...</span>';
+
       try {
-        const res = await callApi({ action: 'login', email, pin }, false);
-        // 安全防護：Session 僅保存隨機 Token 與基本資料，絕不在瀏覽器儲存明文密碼
-        currentUser = {
-          email: (res.user && res.user.email) || email,
-          name: (res.user && res.user.name) || email.split('@')[0],
-          role: (res.user && res.user.role) || 'user',
-          status: 'active',
-          token: res.token
-        };
+        const res = await callApi({ action: 'login', email, pin });
+        currentUser = Object.assign({}, res.user, { token: res.token });
+        safeSetStorage('tripsync_session', JSON.stringify(currentUser));
         tripsCache = Array.isArray(res.trips) ? res.trips : [];
         allItemsCache = Array.isArray(res.items) ? res.items : [];
         allUsersCache = Array.isArray(res.users) ? res.users : [];
-        document.getElementById('login-pin').value = '';
-        safeSetStorage('tripsync_session', JSON.stringify(currentUser));
         saveLocalCache();
-        const now = new Date();
-        lastSyncTimeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-        updateConnectionBadge();
+        document.getElementById('login-pin').value = '';
         enterDashboard();
-        showToast(`歡迎回來，${currentUser.name}！`, 'success');
+        showToast(`歡迎回來，${currentUser.name || currentUser.email}！`, 'success');
       } catch (err) {
-        currentUser = null;
         showToast(err.message, 'error');
       } finally {
         btn.disabled = false;
@@ -1621,12 +1518,13 @@
       const email = normalizeEmail(document.getElementById('reg-email').value);
       const name = document.getElementById('reg-name').value.trim();
       const pin = document.getElementById('reg-pin').value.trim();
-      const pinConfirm = document.getElementById('reg-pin-confirm').value.trim();
+      const confirmPin = document.getElementById('reg-pin-confirm').value.trim();
+
       if (pin.length < 8) {
         showToast('登入密碼長度至少需 8 碼', 'error');
         return;
       }
-      if (pin !== pinConfirm) {
+      if (pin !== confirmPin) {
         showToast('兩次輸入的密碼不一致', 'error');
         return;
       }
@@ -1634,12 +1532,13 @@
       const btn = document.getElementById('reg-submit-btn');
       btn.disabled = true;
       btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>送出申請中...</span>';
+
       try {
-        const res = await callApi({ action: 'register', email, name, pin }, false);
-        showToast(res.message || '註冊申請已送出，請等候管理員激活', 'success');
+        const res = await callApi({ action: 'register', email, name, pin });
+        showToast(res.message || '已送出註冊申請，請等候管理員審核！', 'success');
         document.getElementById('register-form').reset();
-        document.getElementById('login-email').value = email;
         switchAuthTab('login');
+        document.getElementById('login-email').value = email;
       } catch (err) {
         showToast(err.message, 'error');
       } finally {
@@ -1649,9 +1548,13 @@
     }
 
     function logout() {
-      const tokenToRevoke = currentUser && currentUser.token;
-      if (tokenToRevoke && API_URL) {
-        callApi({ action: 'logout', token: tokenToRevoke }, false).catch(() => {});
+      const token = currentUser && currentUser.token;
+      if (token && API_URL) {
+        fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'logout', token })
+        }).catch(() => {});
       }
       currentUser = null;
       currentTrip = null;
@@ -1663,86 +1566,41 @@
       showToast('已安全登出', 'info');
     }
 
-    function showLoginView() {
-      document.getElementById('user-menu').classList.add('hidden');
-      document.getElementById('dashboard-view').classList.add('hidden');
-      document.getElementById('trip-view').classList.add('hidden');
-      document.getElementById('login-view').classList.remove('hidden');
-      updateConnectionBadge();
-    }
-
-    function updateHeaderUserUI() {
-      if (!currentUser) return;
-      document.getElementById('user-menu').classList.remove('hidden');
-      const displayName = currentUser.name || currentUser.email.split('@')[0];
-      document.getElementById('user-name-label').textContent = displayName;
-      document.getElementById('user-avatar').textContent = displayName.charAt(0).toUpperCase();
-
-      const adminBtn = document.getElementById('admin-users-btn');
-      const pendingBadge = document.getElementById('pending-users-badge');
-      const createBtn = document.getElementById('create-trip-btn');
-
-      if (isAdmin()) {
-        adminBtn.classList.remove('hidden');
-        createBtn.classList.remove('hidden');
-        const attentionCount = allUsersCache.filter(u => {
-          const st = String(u.status || '').toLowerCase();
-          return st === 'pending' || st === 'locked';
-        }).length;
-        pendingBadge.textContent = attentionCount;
-        pendingBadge.classList.toggle('hidden', attentionCount <= 0);
-      } else {
-        adminBtn.classList.add('hidden');
-        createBtn.classList.add('hidden');
-      }
-    }
-
-    function handleBrandClick() {
-      if (!currentUser) return;
-      backToDashboard();
-    }
-
     async function syncFromCloud(opts = false) {
-      if (!currentUser || !API_URL || isCloudSyncing) return;
-      const isSilent = opts === true || (opts && opts.silent);
-      const isAuto = Boolean(opts && opts.isAuto);
-      isCloudSyncing = true;
-
-      const dashIcon = document.querySelector('#dash-sync-btn i');
-      const tripIcon = document.querySelector('#trip-sync-btn i');
-      if (dashIcon) dashIcon.classList.add('fa-spin');
-      if (tripIcon) tripIcon.classList.add('fa-spin');
-      updateConnectionBadge('雲端同步中...', 'syncing');
+      if (!currentUser || !API_URL) return;
+      const isSilent = opts === true || (opts && typeof opts === 'object' && opts.isAuto);
+      const btns = [document.getElementById('dash-sync-btn'), document.getElementById('trip-sync-btn')].filter(Boolean);
+      btns.forEach(b => {
+        const icon = b.querySelector('i');
+        if (icon) icon.classList.add('fa-spin');
+      });
 
       try {
         const res = await callApi({ action: 'sync' });
         if (res.user) {
-          currentUser = Object.assign({}, currentUser, res.user);
+          currentUser = Object.assign({}, res.user, { token: currentUser.token });
           safeSetStorage('tripsync_session', JSON.stringify(currentUser));
         }
         tripsCache = Array.isArray(res.trips) ? res.trips : [];
         allItemsCache = Array.isArray(res.items) ? res.items : [];
         allUsersCache = Array.isArray(res.users) ? res.users : [];
         saveLocalCache();
-
-        const now = new Date();
-        lastSyncTimeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-        updateConnectionBadge(`試算表已同步 ${lastSyncTimeStr}`, 'ok');
         updateHeaderUserUI();
 
         if (pendingRestoreView && pendingRestoreView.tripId) {
           const restored = tripsCache.find(t => String(t.id) === String(pendingRestoreView.tripId));
-          const tabToOpen = pendingRestoreView.tab;
+          const restoreTab = pendingRestoreView.tab;
           pendingRestoreView = null;
           if (restored) {
-            openTrip(restored.id, tabToOpen);
-          } else {
-            renderDashboard();
+            openTrip(restored.id, restoreTab);
+            return;
           }
-        } else if (currentTrip) {
-          const updatedTrip = tripsCache.find(t => String(t.id) === String(currentTrip.id));
-          if (updatedTrip) {
-            currentTrip = updatedTrip;
+        }
+
+        if (currentTrip) {
+          const latest = tripsCache.find(t => String(t.id) === String(currentTrip.id));
+          if (latest) {
+            currentTrip = latest;
             renderTripHeader();
             renderTabs();
             renderActivePanel();
@@ -1752,103 +1610,119 @@
         } else {
           renderDashboard();
         }
-
-        if (!isSilent && !isAuto) {
-          showToast('已從試算表同步最新資料', 'success');
-        }
+        if (!isSilent) showToast('已同步最新雲端行程資料', 'success');
       } catch (err) {
-        updateConnectionBadge('同步失敗', 'error');
-        if (!isSilent) showToast('雲端同步失敗：' + err.message, 'error');
+        if (!isSilent) showToast('同步失敗：' + err.message, 'error');
       } finally {
-        isCloudSyncing = false;
-        if (dashIcon) dashIcon.classList.remove('fa-spin');
-        if (tripIcon) tripIcon.classList.remove('fa-spin');
+        btns.forEach(b => {
+          const icon = b.querySelector('i');
+          if (icon) icon.classList.remove('fa-spin');
+        });
       }
     }
 
     // =========================================================================
-    // 4. 行程總覽儀表板 & 行程 CRUD & LINE 群組設定
+    // 4. 旅程儀表板與行程設定管理 (Admin 專屬)
     // =========================================================================
     function enterDashboard() {
-      currentTrip = null;
-      saveLastView('', 1);
-      updateHeaderUserUI();
       document.getElementById('login-view').classList.add('hidden');
       document.getElementById('trip-view').classList.add('hidden');
       document.getElementById('dashboard-view').classList.remove('hidden');
+      updateHeaderUserUI();
       renderDashboard();
     }
 
     function backToDashboard() {
+      currentTrip = null;
+      saveLastView('', 1);
       enterDashboard();
     }
 
     function renderDashboard() {
       const grid = document.getElementById('trips-grid');
-      if (!grid) return;
-
       if (!tripsCache.length) {
         grid.innerHTML = `
           <div class="col-span-full bg-white rounded-3xl border border-dashed border-slate-300 p-10 text-center space-y-2">
-            <div class="w-12 h-12 mx-auto rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center">
-              <i class="fa-solid fa-suitcase-rolling text-xl"></i>
-            </div>
-            <p class="text-sm font-bold text-slate-700">目前尚無可存取的旅程</p>
-            <p class="text-xs text-slate-400">${isAdmin() ? '點擊右上角「新增行程」建立您的第一趟旅程！' : '請等候管理員將您加入旅程成員名單。'}</p>
+            <i class="fa-solid fa-suitcase-rolling text-3xl text-slate-300"></i>
+            <p class="text-sm font-bold text-slate-600">目前尚無可檢視的行程</p>
+            <p class="text-xs text-slate-400">${isAdmin() ? '點擊右上角「新增行程」建立您的第一趟旅程！' : '請聯繫管理員將您的 Email 加入對應旅程的共同編輯名單。'}</p>
           </div>`;
         return;
       }
 
-      const todayIso = getTodayIso();
       const sorted = tripsCache.slice().sort((a, b) => formatDate(b.start_date).localeCompare(formatDate(a.start_date)));
-
-      grid.innerHTML = sorted.map(trip => {
-        const s = formatDate(trip.start_date);
-        const e = formatDate(trip.end_date);
-        const days = getTripDays(trip);
-        const members = getTripMemberEmails(trip);
-        const spotCount = allItemsCache.filter(i => String(i.trip_id) === String(trip.id) && Number(i.day) >= 1).length;
-        const hasLine = Boolean(String(trip.line_group_id || '').trim());
-
-        let statusBadge = '';
-        if (s && e) {
-          if (todayIso < s) {
-            const left = diffIsoDays(todayIso, s);
-            statusBadge = `<span class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[10px] font-bold">還有 ${left} 天</span>`;
-          } else if (todayIso <= e) {
-            const curDay = diffIsoDays(s, todayIso) + 1;
-            statusBadge = `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold">旅程中 Day ${curDay}</span>`;
-          } else {
-            statusBadge = `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold">已完成</span>`;
-          }
-        }
-
+      grid.innerHTML = sorted.map(t => {
+        const days = getTripDays(t);
+        const members = getTripMemberEmails(t);
+        const hasLine = Boolean(String(t.line_group_id || '').trim());
+        const notifyOff = String(t.line_notify || 'all').toLowerCase() === 'off';
+        const tid = escapeJsStr(t.id);
         return `
-          <div onclick="openTrip('${escapeJsStr(trip.id)}')"
-            class="group cursor-pointer bg-white hover:border-blue-300 rounded-3xl p-5 border border-slate-200/80 shadow-xs hover:shadow-md transition-all space-y-3.5">
+          <button type="button" onclick="openTrip('${tid}')"
+            class="text-left bg-white hover:bg-blue-50/30 rounded-3xl p-5 border border-slate-200/80 hover:border-blue-300 shadow-2xs transition space-y-3 group">
             <div class="flex items-start justify-between gap-2">
-              <div class="min-w-0">
-                <h3 class="text-base sm:text-lg font-extrabold text-slate-900 group-hover:text-blue-600 transition truncate">${escapeHtml(trip.title)}</h3>
-                <p class="text-xs text-slate-500 mt-1 flex items-center gap-1.5">
-                  <i class="fa-regular fa-calendar text-blue-500"></i>
-                  <span>${escapeHtml(s || '--')} ~ ${escapeHtml(e || '--')}（${days} 天）</span>
-                </p>
-              </div>
-              <div class="shrink-0 flex flex-col items-end gap-1">
-                ${statusBadge}
-                <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-bold">${escapeHtml(trip.currency || 'JPY')}</span>
-              </div>
+              <h3 class="text-base sm:text-lg font-extrabold text-slate-900 group-hover:text-blue-700 transition break-words leading-snug">${escapeHtml(t.title)}</h3>
+              <span class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[11px] font-bold shrink-0">${escapeHtml(t.currency || 'JPY')}</span>
             </div>
-            <div class="flex items-center justify-between gap-2 pt-3 border-t border-slate-100 text-xs text-slate-500">
-              <div class="flex items-center gap-2.5">
-                <span><i class="fa-solid fa-location-dot text-blue-400 mr-1"></i>${spotCount} 景點</span>
-                <span><i class="fa-solid fa-users text-indigo-400 mr-1"></i>${members.length} 人</span>
-                ${hasLine ? '<span class="text-emerald-600 font-semibold"><i class="fa-brands fa-line mr-0.5"></i>已綁定</span>' : ''}
-              </div>
-              <span class="text-blue-600 font-bold group-hover:translate-x-0.5 transition">進入 <i class="fa-solid fa-chevron-right text-[10px]"></i></span>
+            <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+              <span><i class="fa-regular fa-calendar mr-1 text-blue-500"></i>${escapeHtml(formatDate(t.start_date) || '--')} ~ ${escapeHtml(formatDate(t.end_date) || '--')} (${days} 天)</span>
             </div>
-          </div>`;
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-[11px]">
+              <span class="text-slate-500 font-semibold"><i class="fa-solid fa-user-group mr-1 text-slate-400"></i>${members.length} 位旅伴</span>
+              ${hasLine ? `<span class="px-2 py-0.5 rounded-full font-bold ${notifyOff ? 'bg-slate-100 text-slate-500' : 'bg-emerald-50 text-emerald-700'}"><i class="fa-brands fa-line mr-1"></i>${notifyOff ? '提醒暫停' : 'LINE 提醒中'}</span>` : ''}
+            </div>
+          </button>`;
       }).join('');
+    }
+
+    function openTrip(tripId, targetTab = 1) {
+      const trip = tripsCache.find(t => String(t.id) === String(tripId));
+      if (!trip) return;
+      currentTrip = trip;
+      const totalDays = getTripDays(trip);
+      const parsedTab = Number(targetTab);
+      if (parsedTab >= -3 && parsedTab <= totalDays) activeTab = parsedTab;
+      else activeTab = 1;
+
+      saveLastView(trip.id, activeTab);
+      document.getElementById('login-view').classList.add('hidden');
+      document.getElementById('dashboard-view').classList.add('hidden');
+      document.getElementById('trip-view').classList.remove('hidden');
+
+      updateHeaderUserUI();
+      renderTripHeader();
+      renderTabs();
+      renderActivePanel();
+    }
+
+    function renderTripHeader() {
+      if (!currentTrip) return;
+      const days = getTripDays(currentTrip);
+      document.getElementById('trip-detail-title').textContent = currentTrip.title || '未命名行程';
+      document.getElementById('trip-detail-dates').innerHTML =
+        `<i class="fa-regular fa-calendar mr-0.5 text-blue-500"></i>${escapeHtml(formatDate(currentTrip.start_date) || '--')} ~ ${escapeHtml(formatDate(currentTrip.end_date) || '--')} (${days} 天)`;
+      document.getElementById('trip-detail-currency').textContent = currentTrip.currency || 'JPY';
+
+      const lineBadge = document.getElementById('trip-detail-line-badge');
+      const hasLine = Boolean(String(currentTrip.line_group_id || '').trim());
+      if (hasLine) {
+        const isOff = String(currentTrip.line_notify || 'all').toLowerCase() === 'off';
+        lineBadge.classList.remove('hidden');
+        lineBadge.className = isOff
+          ? 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-500 font-bold text-[11px]'
+          : 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-700 font-bold text-[11px]';
+        lineBadge.innerHTML = `<i class="fa-brands fa-line"></i><span>${isOff ? 'LINE 推播暫停' : 'LINE 提醒中'}</span>`;
+      } else {
+        lineBadge.classList.add('hidden');
+      }
+
+      document.getElementById('trip-settings-btn').classList.toggle('hidden', !isAdmin());
+
+      const members = getTripMemberEmails(currentTrip);
+      const membersEl = document.getElementById('trip-detail-members');
+      membersEl.innerHTML =
+        `<span class="text-xs font-bold text-slate-500 mr-1"><i class="fa-solid fa-user-group mr-1 text-blue-500"></i>旅伴 (${members.length})</span>` +
+        members.map(em => `<span class="px-2.5 py-0.5 rounded-full bg-white/90 border border-blue-200/70 text-xs font-semibold text-slate-700">${escapeHtml(getMemberName(em))}</span>`).join('');
     }
 
     function openTripModal(tripId = null) {
@@ -1856,103 +1730,94 @@
         showToast('僅限管理員可新增或修改行程設定', 'error');
         return;
       }
-      const isEdit = Boolean(tripId);
-      const trip = isEdit ? tripsCache.find(t => String(t.id) === String(tripId)) : null;
-
-      document.getElementById('trip-modal-title').textContent = isEdit ? '編輯行程設定' : '新增行程';
+      const trip = tripId ? tripsCache.find(t => String(t.id) === String(tripId)) : null;
+      document.getElementById('trip-modal-title').textContent = trip ? '行程權限與設定' : '新增行程';
       document.getElementById('trip-id').value = trip ? trip.id : '';
       document.getElementById('trip-title-input').value = trip ? (trip.title || '') : '';
-      const today = getTodayIso();
-      document.getElementById('trip-start-input').value = trip ? formatDate(trip.start_date) : today;
-      document.getElementById('trip-end-input').value = trip ? formatDate(trip.end_date) : addDaysToIso(today, 4);
+      document.getElementById('trip-start-input').value = trip ? formatDate(trip.start_date) : getTodayIso();
+      document.getElementById('trip-end-input').value = trip ? formatDate(trip.end_date) : addDaysToIso(getTodayIso(), 4);
       document.getElementById('trip-currency-input').value = trip ? (trip.currency || 'JPY') : 'JPY';
       document.getElementById('trip-members-input').value = trip ? (trip.members || '') : '';
-      document.getElementById('delete-trip-btn').classList.toggle('hidden', !isEdit);
 
-      // LINE 群組提醒設定區塊
+      // 快速點選已激活成員
+      const quickBox = document.getElementById('trip-quick-members');
+      const activeUsers = allUsersCache.filter(u => {
+        const st = String(u.status || 'active').toLowerCase();
+        return st === 'active';
+      });
+      quickBox.innerHTML = activeUsers.map(u => {
+        const em = escapeJsStr(u.email);
+        return `<button type="button" onclick="toggleQuickMember('${em}')"
+          class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-[11px] font-semibold text-slate-600 transition">
+          + ${escapeHtml(u.name || u.email)}
+        </button>`;
+      }).join('');
+
+      // 編輯模式顯示 LINE 群組綁定與刪除按鈕
       const lineSec = document.getElementById('trip-line-section');
-      if (isEdit && trip) {
+      const delBtn = document.getElementById('delete-trip-btn');
+      if (trip) {
         lineSec.classList.remove('hidden');
-        const gid = String(trip.line_group_id || '').trim();
-        const notifyMode = String(trip.line_notify || 'all').trim() || 'all';
-        document.getElementById('trip-line-group-id').value = gid;
-        document.getElementById('trip-line-notify-input').value = notifyMode;
+        delBtn.classList.remove('hidden');
+        document.getElementById('trip-line-group-id').value = String(trip.line_group_id || '').trim();
+        document.getElementById('trip-line-notify-input').value = String(trip.line_notify || 'all').trim() || 'all';
         document.getElementById('trip-line-bind-cmd').textContent = `綁定 ${trip.id}`;
-
-        const badge = document.getElementById('trip-line-status-badge');
-        const unboundBox = document.getElementById('trip-line-unbound-box');
-        const boundBox = document.getElementById('trip-line-bound-box');
-        if (gid) {
-          badge.textContent = '已綁定群組';
-          badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-600 text-white';
-          unboundBox.classList.add('hidden');
-          boundBox.classList.remove('hidden');
-        } else {
-          badge.textContent = '尚未綁定';
-          badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-600';
-          unboundBox.classList.remove('hidden');
-          boundBox.classList.add('hidden');
-        }
+        updateTripModalLineUI();
       } else {
         lineSec.classList.add('hidden');
+        delBtn.classList.add('hidden');
+        document.getElementById('trip-line-group-id').value = '';
       }
 
-      renderTripQuickMembers();
       openModal('trip-modal');
     }
 
-    function renderTripQuickMembers() {
-      const box = document.getElementById('trip-quick-members');
-      if (!box) return;
-      const activeUsers = allUsersCache.filter(u => String(u.status || 'active').toLowerCase() !== 'pending');
-      if (!activeUsers.length) {
-        box.innerHTML = '';
-        return;
+    function updateTripModalLineUI() {
+      const gid = document.getElementById('trip-line-group-id').value.trim();
+      const badge = document.getElementById('trip-line-status-badge');
+      const unboundBox = document.getElementById('trip-line-unbound-box');
+      const boundBox = document.getElementById('trip-line-bound-box');
+      if (gid) {
+        badge.textContent = '已綁定群組';
+        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-600 text-white';
+        unboundBox.classList.add('hidden');
+        boundBox.classList.remove('hidden');
+      } else {
+        badge.textContent = '尚未綁定';
+        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-600';
+        unboundBox.classList.remove('hidden');
+        boundBox.classList.add('hidden');
       }
-      const currentList = String(document.getElementById('trip-members-input').value || '')
-        .split(/[,;\s]+/).map(normalizeEmail).filter(Boolean);
-
-      box.innerHTML = activeUsers.map(u => {
-        const em = normalizeEmail(u.email);
-        const selected = currentList.includes(em);
-        return `
-          <button type="button" onclick="toggleQuickMember('${escapeJsStr(em)}')"
-            class="px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${selected ? 'bg-blue-600 text-white border-blue-600' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-blue-50'}">
-            ${selected ? '<i class="fa-solid fa-check mr-1 text-[9px]"></i>' : '+ '}${escapeHtml(u.name || em)}
-          </button>`;
-      }).join('');
     }
 
     function toggleQuickMember(email) {
-      const em = normalizeEmail(email);
       const input = document.getElementById('trip-members-input');
+      const em = normalizeEmail(email);
       const list = String(input.value || '').split(/[,;\s]+/).map(normalizeEmail).filter(Boolean);
       const idx = list.indexOf(em);
       if (idx >= 0) list.splice(idx, 1);
       else list.push(em);
       input.value = list.join(', ');
-      renderTripQuickMembers();
     }
 
-    async function copyLineBindCommand() {
+    function copyLineBindCommand() {
       const cmd = document.getElementById('trip-line-bind-cmd').textContent.trim();
-      try {
-        await navigator.clipboard.writeText(cmd);
-        showToast(`已複製指令「${cmd}」，請貼到旅遊 LINE 群組送出！`, 'success');
-      } catch (e) {
-        showToast(`請手動複製指令：${cmd}`, 'info');
+      if (copyToClipboard(cmd)) {
+        showToast('已複製綁定指令，請直接貼上至 LINE 旅遊群組！', 'success');
+      } else {
+        showToast('複製失敗，請手動選取指令複製', 'error');
       }
     }
 
     async function testTripLinePush() {
-      const tripId = document.getElementById('trip-id').value;
+      const tripId = document.getElementById('trip-id').value.trim();
       if (!tripId) return;
       const btn = document.getElementById('trip-line-test-btn');
       btn.disabled = true;
       btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-[11px]"></i><span>發送中...</span>';
       try {
-        await callApi({ action: 'testLinePush', tripId });
-        showToast('已發送測試推播，請查看您的 LINE 群組！', 'success');
+        const res = await callApi({ action: 'testLinePush', tripId });
+        showToast(res.message || '已發送測試推播至 LINE 群組！', 'success');
       } catch (err) {
         showToast(err.message, 'error');
       } finally {
@@ -1963,34 +1828,19 @@
 
     async function unbindTripLineGroup(btnEl) {
       if (!confirmActionButton(btnEl, '確認解除綁定')) return;
-      const tripId = document.getElementById('trip-id').value;
-      const trip = tripsCache.find(t => String(t.id) === String(tripId));
-      if (!trip) return;
-      const updated = Object.assign({}, trip, { line_group_id: '' });
-      try {
-        await callApi({ action: 'saveTrip', trip: updated });
-        const idx = tripsCache.findIndex(t => String(t.id) === String(tripId));
-        if (idx >= 0) tripsCache[idx] = updated;
-        if (currentTrip && String(currentTrip.id) === String(tripId)) {
-          currentTrip = updated;
-          renderTripHeader();
-        }
-        saveLocalCache();
-        openTripModal(tripId);
-        showToast('已解除此行程的 LINE 群組綁定', 'success');
-      } catch (err) {
-        showToast('解除綁定失敗：' + err.message, 'error');
-      }
+      document.getElementById('trip-line-group-id').value = '';
+      updateTripModalLineUI();
+      showToast('已標記解除綁定，請點擊「儲存行程」套用變更', 'info');
     }
 
     async function saveTrip(e) {
       e.preventDefault();
       if (!isAdmin()) return;
+
       const existingId = document.getElementById('trip-id').value.trim();
-      const isCreate = !existingId;
       const startDate = formatDate(document.getElementById('trip-start-input').value);
       const endDate = formatDate(document.getElementById('trip-end-input').value);
-      if (startDate && endDate && endDate < startDate) {
+      if (!startDate || !endDate || endDate < startDate) {
         showToast('回程日期不可早於出發日期', 'error');
         return;
       }
@@ -2011,32 +1861,23 @@
       const idx = tripsCache.findIndex(t => String(t.id) === String(tripObj.id));
       if (idx >= 0) tripsCache[idx] = tripObj;
       else tripsCache.push(tripObj);
-      if (currentTrip && String(currentTrip.id) === String(tripObj.id)) {
-        currentTrip = tripObj;
-      }
+      if (currentTrip && String(currentTrip.id) === String(tripObj.id)) currentTrip = tripObj;
       saveLocalCache();
       closeModal('trip-modal');
-      if (currentTrip && String(currentTrip.id) === String(tripObj.id)) {
-        renderTripHeader();
-        renderTabs();
-        renderActivePanel();
-      } else {
-        renderDashboard();
-      }
 
       try {
-        const res = await callApi({ action: 'saveTrip', trip: tripObj });
-        if (res.trip) {
-          const i2 = tripsCache.findIndex(t => String(t.id) === String(res.trip.id));
-          if (i2 >= 0) tripsCache[i2] = res.trip;
-          if (currentTrip && String(currentTrip.id) === String(res.trip.id)) currentTrip = res.trip;
-          saveLocalCache();
+        await callApi({ action: 'saveTrip', trip: tripObj });
+        if (!existingId) {
+          await initTripFxOnCreate(tripObj);
         }
-        showToast(isCreate ? '已建立新行程！' : '已更新行程設定', 'success');
-        // 僅於創建新旅程時自動抓取一次旅程第一天基準匯率並存入 Google 試算表
-        if (isCreate) {
-          initTripFxOnCreate(tripObj);
+        if (currentTrip && String(currentTrip.id) === String(tripObj.id)) {
+          renderTripHeader();
+          renderTabs();
+          renderActivePanel();
+        } else {
+          renderDashboard();
         }
+        showToast(existingId ? '已更新行程設定' : '已建立新行程', 'success');
       } catch (err) {
         showToast('儲存行程失敗：' + err.message, 'error');
         syncFromCloud(true);
@@ -2044,88 +1885,34 @@
     }
 
     async function deleteCurrentTrip() {
-      const btnEl = document.getElementById('delete-trip-btn');
-      if (!confirmActionButton(btnEl, '確認刪除整趟行程')) return;
-      const tripId = document.getElementById('trip-id').value;
-      if (!tripId) return;
+      const btn = document.getElementById('delete-trip-btn');
+      const tripId = document.getElementById('trip-id').value.trim();
+      if (!tripId || !confirmActionButton(btn, '再按一次確認刪除')) return;
 
-      tripsCache = tripsCache.filter(t => String(t.id) !== String(tripId));
-      allItemsCache = allItemsCache.filter(i => String(i.trip_id) !== String(tripId));
+      tripsCache = tripsCache.filter(t => String(t.id) !== tripId);
+      allItemsCache = allItemsCache.filter(i => String(i.trip_id) !== tripId);
       saveLocalCache();
       closeModal('trip-modal');
-      enterDashboard();
+      backToDashboard();
 
       try {
         await callApi({ action: 'deleteTrip', tripId });
-        showToast('已刪除行程與其所有項目', 'success');
+        showToast('已刪除該行程與所有關聯資料', 'success');
       } catch (err) {
-        showToast('刪除行程失敗：' + err.message, 'error');
+        showToast('刪除失敗：' + err.message, 'error');
         syncFromCloud(true);
       }
     }
 
     // =========================================================================
-    // 5. 單一行程詳情頁與框線分頁切換
+    // 5. 行程詳情分頁導覽 (保留橫向卷軸位置)
     // =========================================================================
-    function openTrip(tripId, initialTab = 1) {
-      const trip = tripsCache.find(t => String(t.id) === String(tripId));
-      if (!trip) {
-        enterDashboard();
-        return;
-      }
-      currentTrip = trip;
-      const totalDays = getTripDays(trip);
-      const parsedTab = Number(initialTab);
-      if (!isNaN(parsedTab) && (parsedTab <= 0 || (parsedTab >= 1 && parsedTab <= totalDays))) {
-        activeTab = parsedTab;
-      } else {
-        activeTab = 1;
-      }
-
-      saveLastView(trip.id, activeTab);
-      updateHeaderUserUI();
-      document.getElementById('login-view').classList.add('hidden');
-      document.getElementById('dashboard-view').classList.add('hidden');
-      document.getElementById('trip-view').classList.remove('hidden');
-
-      renderTripHeader();
-      renderTabs();
-      renderActivePanel();
-    }
-
-    function renderTripHeader() {
-      if (!currentTrip) return;
-      document.getElementById('trip-detail-title').textContent = currentTrip.title || '未命名行程';
-      const s = formatDate(currentTrip.start_date);
-      const e = formatDate(currentTrip.end_date);
-      const days = getTripDays(currentTrip);
-      document.getElementById('trip-detail-dates').innerHTML =
-        `<i class="fa-regular fa-calendar mr-0.5 text-blue-500"></i>${escapeHtml(s || '--')} ~ ${escapeHtml(e || '--')}（${days} 天）`;
-      document.getElementById('trip-detail-currency').textContent = currentTrip.currency || 'JPY';
-      document.getElementById('trip-settings-btn').classList.toggle('hidden', !isAdmin());
-
-      const lineBadge = document.getElementById('trip-detail-line-badge');
-      const hasLine = Boolean(String(currentTrip.line_group_id || '').trim());
-      if (hasLine) {
-        lineBadge.classList.remove('hidden');
-        const mode = String(currentTrip.line_notify || 'all').toLowerCase();
-        lineBadge.innerHTML = `<i class="fa-brands fa-line"></i><span>${mode === 'off' ? 'LINE 已綁定(暫停)' : 'LINE 提醒中'}</span>`;
-      } else {
-        lineBadge.classList.add('hidden');
-      }
-
-      const members = getTripMemberEmails(currentTrip);
-      document.getElementById('trip-detail-members').innerHTML =
-        `<span class="text-[11px] font-bold text-slate-500 mr-1"><i class="fa-solid fa-user-group text-blue-500 mr-1"></i>旅伴 (${members.length})</span>` +
-        members.map(em => {
-          const name = getMemberName(em);
-          return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/90 border border-blue-200/70 text-[11px] font-semibold text-slate-700">${escapeHtml(name)}</span>`;
-        }).join('');
-    }
-
     function renderTabs() {
       if (!currentTrip) return;
       const container = document.getElementById('tabs-container');
+      const prevStrip = document.getElementById('day-tabs-strip');
+      const isSameTrip = prevStrip && prevStrip.dataset.tripId === String(currentTrip.id);
+      const prevScrollLeft = isSameTrip ? prevStrip.scrollLeft : null;
       const totalDays = getTripDays(currentTrip);
       const tripItems = allItemsCache.filter(i => String(i.trip_id) === String(currentTrip.id));
 
@@ -2211,8 +1998,8 @@
             class="hidden sm:flex w-7 h-7 rounded-full bg-white hover:bg-blue-50 border border-slate-200 text-slate-500 hover:text-blue-600 items-center justify-center shrink-0 transition shadow-2xs">
             <i class="fa-solid fa-chevron-left text-[10px]"></i>
           </button>
-          <div id="day-tabs-strip" onwheel="handleHorizontalWheel(event, this)" onscroll="updateDayScrollButtons()"
-            class="flex-1 flex items-center gap-2 overflow-x-auto thin-scrollbar pb-1.5 scroll-smooth">
+          <div id="day-tabs-strip" data-trip-id="${escapeHtml(currentTrip.id)}" onwheel="handleHorizontalWheel(event, this)" onscroll="updateDayScrollButtons()"
+            class="relative flex-1 flex items-center gap-2 overflow-x-auto thin-scrollbar pb-1.5">
             ${dayPills}
           </div>
           <button type="button" id="day-scroll-right" onclick="scrollDayTabs(220)" title="往右捲動日期"
@@ -2222,6 +2009,28 @@
         </div>`;
 
       container.innerHTML = specialHtml + dayRowHtml;
+
+      // 立即還原原本的橫向卷軸位置；若由外部跳轉或重整進入後方天數，則自動將該日期捲動至可視中央
+      const newStrip = document.getElementById('day-tabs-strip');
+      if (newStrip) {
+        if (prevScrollLeft !== null) {
+          newStrip.scrollLeft = prevScrollLeft;
+        }
+        if (activeTab >= 1) {
+          const activeBtn = newStrip.querySelector(`[data-day-tab="${activeTab}"]`);
+          if (activeBtn) {
+            const btnLeft = activeBtn.offsetLeft;
+            const btnRight = btnLeft + activeBtn.offsetWidth;
+            const viewLeft = newStrip.scrollLeft;
+            const viewRight = viewLeft + newStrip.clientWidth;
+            if (prevScrollLeft === null || btnLeft < viewLeft + 6 || btnRight > viewRight - 6) {
+              const maxScroll = Math.max(0, newStrip.scrollWidth - newStrip.clientWidth);
+              newStrip.scrollLeft = Math.max(0, Math.min(maxScroll, btnLeft - (newStrip.clientWidth - activeBtn.offsetWidth) / 2));
+            }
+          }
+        }
+      }
+
       requestAnimationFrame(updateDayScrollButtons);
     }
 
@@ -2627,6 +2436,7 @@
       if (!currentTrip) return;
       const pillsEl = document.getElementById('info-day-pills');
       const hintEl = document.getElementById('info-day-hint');
+      const prevScrollLeft = pillsEl ? pillsEl.scrollLeft : 0;
       const totalDays = getTripDays(currentTrip);
 
       let html = '';
@@ -2642,7 +2452,7 @@
           </button>`;
       }
       pillsEl.innerHTML = html;
-
+      pillsEl.scrollLeft = prevScrollLeft;
       if (selectedInfoSyncDays.length) {
         const sorted = selectedInfoSyncDays.slice().sort((a, b) => a - b);
         hintEl.textContent = `將同步加入：${sorted.map(d => 'Day ' + d).join('、')}（共 ${sorted.length} 天）`;
