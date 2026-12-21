@@ -73,7 +73,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="font-bold text-slate-900 text-base leading-tight">TripSync</h1>
-            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v2.11.2</span>
+            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v2.12.0</span>
           </div>
           <p id="mode-badge" class="text-[11px] font-medium text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded inline-block truncate max-w-[170px] sm:max-w-none">尚未連線後端</p>
         </div>
@@ -294,7 +294,7 @@
             </button>
           </div>
 
-          <!-- 動態主內容容器（每日時間軸 / 備選 / 資訊 / 分帳 / 行前清單） -->
+          <!-- 動態主內容容器（行程總覽 / 每日時間軸 / 備選 / 資訊 / 分帳 / 行前清單） -->
           <div id="timeline-container" class="space-y-3"></div>
         </div>
       </div>
@@ -1022,14 +1022,14 @@
 
   <!-- 頁尾版本號 -->
   <footer class="w-full max-w-3xl mx-auto px-4 py-6 text-center text-xs text-slate-400">
-    TripSync · 版本 <span id="app-version-footer">v2.11.2</span>
+    TripSync · 版本 <span id="app-version-footer">v2.12.0</span>
   </footer>
 
   <script>
     // =========================================================================
     // 1. 全域狀態、常數與安全儲存工具
     // =========================================================================
-    const APP_VERSION = 'v2.11.2';
+    const APP_VERSION = 'v2.12.0';
 
     // Google Apps Script Web App 後端網址
     const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbyc1NVUZelAI4pDwkzLhT8lzGPW0GCSknoU_vqWQVmbtDHv2dJdQRLbvpLa2FLYw9w/exec';
@@ -1050,6 +1050,9 @@
     let bpFilterCat = '全部';
     let infoFilterCat = '全部';
     let modalFxDraftMeta = {};
+    // 行程總覽（虛擬頁籤 activeTab = -4）狀態
+    let overviewFilterMode = 'all';
+    let overviewCollapsedDays = new Set();
 
     const BACKLOG_CATEGORIES = ['景點', '餐廳', '購物', '咖啡/甜點', '體驗', '其他'];
     const INFO_CATEGORIES = ['航班/交通', '住宿資訊', '票券/預約', '保險/文件', '緊急聯絡', '其他'];
@@ -1342,6 +1345,19 @@
       if (found && found.name) return found.name;
       if (currentUser && normalizeEmail(currentUser.email) === em && currentUser.name) return currentUser.name;
       return em.split('@')[0];
+    }
+
+    // 每日行程與「行程總覽」共用同一套排序規則
+    function getDayItemsSorted(dayNum) {
+      if (!currentTrip) return [];
+      return allItemsCache
+        .filter(i => String(i.trip_id) === String(currentTrip.id) && Number(i.day) === Number(dayNum))
+        .sort((a, b) => {
+          const ta = formatTime(a.time) || '99:99';
+          const tb = formatTime(b.time) || '99:99';
+          if (ta !== tb) return ta.localeCompare(tb);
+          return String(a.id).localeCompare(String(b.id));
+        });
     }
 
     // =========================================================================
@@ -1678,10 +1694,15 @@
     function openTrip(tripId, targetTab = 1) {
       const trip = tripsCache.find(t => String(t.id) === String(tripId));
       if (!trip) return;
+      const isSameTrip = currentTrip && String(currentTrip.id) === String(trip.id);
       currentTrip = trip;
+      if (!isSameTrip) {
+        overviewFilterMode = 'all';
+        overviewCollapsedDays = new Set();
+      }
       const totalDays = getTripDays(trip);
       const parsedTab = Number(targetTab);
-      if (parsedTab >= -3 && parsedTab <= totalDays) activeTab = parsedTab;
+      if (parsedTab >= -4 && parsedTab <= totalDays) activeTab = parsedTab;
       else activeTab = 1;
 
       saveLastView(trip.id, activeTab);
@@ -1905,7 +1926,7 @@
     }
 
     // =========================================================================
-    // 5. 行程詳情分頁導覽 (保留橫向卷軸位置)
+    // 5. 行程詳情分頁導覽 (含左側「總覽」分頁與保留橫向卷軸位置)
     // =========================================================================
     function renderTabs() {
       if (!currentTrip) return;
@@ -1972,7 +1993,21 @@
           }).join('')}
         </div>`;
 
-      let dayPills = '';
+      // 日期卷軸最左側放置「總覽」虛擬分頁 (-4)
+      const isOverviewAct = activeTab === -4;
+      let dayPills = `
+        <button type="button" onclick="switchTab(-4)" data-day-tab="-4"
+          class="shrink-0 px-3.5 py-2 rounded-2xl border text-left transition flex items-center gap-2 ${isOverviewAct
+            ? 'bg-cyan-600 text-white border-cyan-600 shadow-sm'
+            : 'bg-cyan-50/80 text-cyan-800 border-cyan-200/90 hover:border-cyan-300 hover:bg-cyan-100/70'}">
+          <i class="fa-solid fa-table-list text-xs ${isOverviewAct ? 'text-cyan-100' : 'text-cyan-600'}"></i>
+          <div>
+            <div class="text-xs font-extrabold leading-tight">總覽</div>
+            <div class="text-[10px] mt-0.5 ${isOverviewAct ? 'text-cyan-100' : 'text-cyan-700/75'}">${totalDays} 天</div>
+          </div>
+        </button>
+        <div class="w-px h-7 bg-slate-300/70 shrink-0 mx-0.5"></div>`;
+
       for (let d = 1; d <= totalDays; d++) {
         const isAct = activeTab === d;
         const dateStr = formatShortDateWithWeekday(addDaysToIso(currentTrip.start_date, d - 1));
@@ -2010,13 +2045,13 @@
 
       container.innerHTML = specialHtml + dayRowHtml;
 
-      // 立即還原原本的橫向卷軸位置；若由外部跳轉或重整進入後方天數，則自動將該日期捲動至可視中央
+      // 立即還原原本的橫向卷軸位置；若由外部跳轉或重整進入後方天數／總覽，則自動將該分頁捲動至可視中央
       const newStrip = document.getElementById('day-tabs-strip');
       if (newStrip) {
         if (prevScrollLeft !== null) {
           newStrip.scrollLeft = prevScrollLeft;
         }
-        if (activeTab >= 1) {
+        if (activeTab >= 1 || activeTab === -4) {
           const activeBtn = newStrip.querySelector(`[data-day-tab="${activeTab}"]`);
           if (activeBtn) {
             const btnLeft = activeBtn.offsetLeft;
@@ -2065,7 +2100,9 @@
 
     function handlePrimaryAdd() {
       if (!currentTrip) return;
-      if (activeTab === -2) {
+      if (activeTab === -4) {
+        copyOverviewText();
+      } else if (activeTab === -2) {
         openExpenseModal();
       } else if (activeTab === -3) {
         const input = document.getElementById('quick-pack-input');
@@ -2087,7 +2124,15 @@
 
       addBtn.classList.remove('hidden');
 
-      if (activeTab >= 1) {
+      if (activeTab === -4) {
+        card.className = 'bg-white rounded-3xl border-2 border-cyan-200/90 shadow-sm overflow-hidden transition-colors duration-200';
+        accent.className = 'h-1.5 w-full bg-gradient-to-r from-cyan-500 to-blue-500 transition-colors duration-200';
+        iconWrap.className = 'w-8 h-8 rounded-xl bg-cyan-100 text-cyan-700 flex items-center justify-center shrink-0 transition-colors';
+        icon.className = 'fa-solid fa-table-list text-xs';
+        title.textContent = '行程總覽';
+        addBtn.classList.add('hidden');
+        renderOverviewView();
+      } else if (activeTab >= 1) {
         card.className = 'bg-white rounded-3xl border-2 border-blue-200/80 shadow-sm overflow-hidden transition-colors duration-200';
         accent.className = 'h-1.5 w-full bg-gradient-to-r from-blue-500 to-indigo-500 transition-colors duration-200';
         iconWrap.className = 'w-8 h-8 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center shrink-0 transition-colors';
@@ -2136,6 +2181,306 @@
     }
 
     // =========================================================================
+    // 5.5 行程總覽 (虛擬頁籤 activeTab = -4，方案 2 實用完整版)
+    // =========================================================================
+    function isKeyOverviewItem(item) {
+      if (!item) return false;
+      const { meta } = parseItemMeta(item.notes);
+      const cat = String(meta.syncedCat || meta.category || '');
+      if (cat === '航班/交通' || cat === '住宿資訊' || cat === '票券/預約') return true;
+      if (meta.flightNo || meta.dep || meta.arr) return true;
+      const title = String(item.title || '');
+      return /✈️|🏨|🎫|航班|班機|入住|退房|飯店|酒店|渡假村|resort|hotel/i.test(title);
+    }
+
+    function getOverviewItemStyle(item) {
+      const { meta } = parseItemMeta(item.notes);
+      const cat = String(meta.syncedCat || meta.category || '');
+      const title = String(item.title || '');
+      const isFlight = cat === '航班/交通' || Boolean(meta.flightNo || meta.dep || meta.arr) || title.includes('✈️');
+      if (isFlight) {
+        return { icon: 'fa-plane', colorCls: 'text-sky-600 bg-sky-50 border-sky-200/80', isFlight: true };
+      }
+      if (cat === '住宿資訊' || title.includes('🏨')) {
+        return { icon: 'fa-bed', colorCls: 'text-indigo-600 bg-indigo-50 border-indigo-200/80', isFlight: false };
+      }
+      if (cat === '票券/預約' || title.includes('🎫')) {
+        return { icon: 'fa-ticket', colorCls: 'text-violet-600 bg-violet-50 border-violet-200/80', isFlight: false };
+      }
+      if (meta.syncedFrom) {
+        return { icon: 'fa-circle-info', colorCls: 'text-indigo-500 bg-indigo-50 border-indigo-200/70', isFlight: false };
+      }
+      return { icon: 'fa-location-dot', colorCls: 'text-blue-500 bg-blue-50 border-blue-200/70', isFlight: false };
+    }
+
+    function extractDayLodgingLabels(dayItems) {
+      const labels = [];
+      dayItems.forEach(item => {
+        const { meta } = parseItemMeta(item.notes);
+        const isLodging = meta.syncedCat === '住宿資訊' || String(item.title || '').includes('🏨');
+        if (!isLodging) return;
+        const clean = String(item.title || '')
+          .replace(/🏨/g, '')
+          .replace(/\s*[（(]第\s*\d+\s*\/\s*\d+\s*天[）)]\s*$/g, '')
+          .trim();
+        if (clean && !labels.includes(clean)) labels.push(clean);
+      });
+      return labels;
+    }
+
+    function setOverviewFilterMode(mode) {
+      overviewFilterMode = mode === 'key' ? 'key' : 'all';
+      renderOverviewView();
+    }
+
+    function toggleOverviewDayCollapse(dayNum) {
+      const d = Number(dayNum);
+      if (overviewCollapsedDays.has(d)) overviewCollapsedDays.delete(d);
+      else overviewCollapsedDays.add(d);
+      renderOverviewView();
+    }
+
+    function toggleOverviewAllCollapse() {
+      if (!currentTrip) return;
+      const totalDays = getTripDays(currentTrip);
+      if (overviewCollapsedDays.size >= totalDays) {
+        overviewCollapsedDays.clear();
+      } else {
+        overviewCollapsedDays = new Set();
+        for (let d = 1; d <= totalDays; d++) overviewCollapsedDays.add(d);
+      }
+      renderOverviewView();
+    }
+
+    function scrollToOverviewDay(dayNum) {
+      const d = Number(dayNum);
+      if (overviewCollapsedDays.has(d)) {
+        overviewCollapsedDays.delete(d);
+        renderOverviewView();
+      }
+      const el = document.getElementById(`overview-day-card-${d}`);
+      if (!el) return;
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.classList.add('ring-2', 'ring-amber-400');
+      setTimeout(() => el.classList.remove('ring-2', 'ring-amber-400'), 1800);
+    }
+
+    function buildOverviewPlainText() {
+      if (!currentTrip) return '';
+      const totalDays = getTripDays(currentTrip);
+      const startStr = formatDate(currentTrip.start_date) || '--';
+      const endStr = formatDate(currentTrip.end_date) || '--';
+      const isKeyOnly = overviewFilterMode === 'key';
+      const lines = [
+        `【${currentTrip.title || '未命名行程'}】${isKeyOnly ? '重點行程總覽' : '行程總覽'}`,
+        `📅 ${startStr} ~ ${endStr}（${totalDays} 天）`,
+        '────────────'
+      ];
+
+      for (let d = 1; d <= totalDays; d++) {
+        const shortDate = formatShortDateWithWeekday(addDaysToIso(currentTrip.start_date, d - 1));
+        const allDayItems = getDayItemsSorted(d);
+        const displayItems = isKeyOnly ? allDayItems.filter(isKeyOverviewItem) : allDayItems;
+        lines.push(`■ Day ${d}${shortDate ? ' · ' + shortDate : ''}`);
+
+        if (!allDayItems.length) {
+          lines.push('  （尚無安排）');
+        } else if (!displayItems.length) {
+          lines.push('  （當日無重點項目）');
+        } else {
+          displayItems.forEach(item => {
+            const t = formatTime(item.time) || '彈性';
+            const { meta } = parseItemMeta(item.notes);
+            const routeText = [meta.dep, meta.arr].filter(Boolean).join(' → ');
+            const rawTitle = String(item.title || '');
+            const extra = (routeText && !rawTitle.includes('→') && !rawTitle.includes('➔')) ? ` (${routeText})` : '';
+            lines.push(`  ${t} ${rawTitle}${extra}`);
+          });
+        }
+        if (d < totalDays) lines.push('');
+      }
+      return lines.join('\n');
+    }
+
+    function copyOverviewText() {
+      const text = buildOverviewPlainText();
+      if (!text) return;
+      const label = overviewFilterMode === 'key' ? '重點行程文字總表' : '完整行程文字總表';
+      if (copyToClipboard(text)) {
+        showToast(`已複製${label}，可直接貼上至 LINE 記事本！`, 'success');
+      } else {
+        showToast('複製失敗，請稍後再試', 'error');
+      }
+    }
+
+    function renderOverviewView() {
+      const container = document.getElementById('timeline-container');
+      const totalDays = getTripDays(currentTrip);
+      const isKeyOnly = overviewFilterMode === 'key';
+      const allCollapsed = overviewCollapsedDays.size >= totalDays;
+
+      let totalItemsCount = 0;
+      let totalKeyCount = 0;
+      const emptyDays = [];
+      const dayDataList = [];
+
+      for (let d = 1; d <= totalDays; d++) {
+        const items = getDayItemsSorted(d);
+        const keyItems = items.filter(isKeyOverviewItem);
+        totalItemsCount += items.length;
+        totalKeyCount += keyItems.length;
+        if (!items.length) emptyDays.push(d);
+        dayDataList.push({
+          day: d,
+          shortDate: formatShortDateWithWeekday(addDaysToIso(currentTrip.start_date, d - 1)),
+          items,
+          keyItems,
+          lodgingLabels: extractDayLodgingLabels(items)
+        });
+      }
+
+      // 1. 頂部迷你健檢列
+      const emptyHintText = emptyDays.length <= 4
+        ? `（${emptyDays.map(d => 'Day ' + d).join('、')}）`
+        : '';
+      const healthHtml = `
+        <div class="bg-gradient-to-r from-cyan-50 via-sky-50/80 to-blue-50/70 rounded-2xl border border-cyan-200/80 px-3.5 py-2.5 flex flex-wrap items-center gap-2 text-xs">
+          <span class="inline-flex items-center gap-1.5 font-bold text-slate-700 bg-white/90 px-2.5 py-1 rounded-xl border border-cyan-200/70">
+            <i class="fa-regular fa-calendar text-cyan-600"></i>共 ${totalDays} 天
+          </span>
+          <span class="inline-flex items-center gap-1.5 font-bold text-blue-700 bg-white/90 px-2.5 py-1 rounded-xl border border-blue-200/70">
+            <i class="fa-solid fa-location-dot text-blue-500"></i>已排 ${totalItemsCount} 景點
+          </span>
+          ${emptyDays.length > 0
+            ? `<button type="button" onclick="scrollToOverviewDay(${emptyDays[0]})" title="點擊捲動至第一個空檔日 Day ${emptyDays[0]}"
+                 class="inline-flex items-center gap-1.5 font-bold text-amber-800 bg-amber-100/90 hover:bg-amber-200/80 px-2.5 py-1 rounded-xl border border-amber-300/80 transition">
+                 <i class="fa-regular fa-clock text-amber-600"></i>空檔 ${emptyDays.length} 天${emptyHintText}
+               </button>`
+            : `<span class="inline-flex items-center gap-1.5 font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-xl border border-emerald-200/80">
+                 <i class="fa-solid fa-circle-check text-emerald-500"></i>每日皆已安排
+               </span>`}
+        </div>`;
+
+      // 2. 快捷工具列：全部 / 僅看重點、展開 / 收合、複製文字總表
+      const toolbarHtml = `
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-white rounded-2xl p-2.5 border border-slate-200/80">
+          <div class="inline-flex p-0.5 rounded-xl bg-slate-100 border border-slate-200/70">
+            <button type="button" onclick="setOverviewFilterMode('all')"
+              class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition ${!isKeyOnly ? 'bg-white text-cyan-700 shadow-2xs' : 'text-slate-500 hover:text-slate-700'}">
+              全部行程 <span class="opacity-75">(${totalItemsCount})</span>
+            </button>
+            <button type="button" onclick="setOverviewFilterMode('key')"
+              class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition ${isKeyOnly ? 'bg-white text-indigo-700 shadow-2xs' : 'text-slate-500 hover:text-slate-700'}">
+              <i class="fa-solid fa-star text-[10px] mr-0.5 text-amber-500"></i>僅看重點 <span class="opacity-75">(${totalKeyCount})</span>
+            </button>
+          </div>
+          <div class="flex items-center gap-1.5 ml-auto">
+            <button type="button" onclick="toggleOverviewAllCollapse()"
+              class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs font-bold transition flex items-center gap-1">
+              <i class="fa-solid ${allCollapsed ? 'fa-angles-down' : 'fa-angles-up'} text-[10px]"></i>
+              <span>${allCollapsed ? '全部展開' : '全部收合'}</span>
+            </button>
+            <button type="button" onclick="copyOverviewText()"
+              class="px-3 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-bold shadow-2xs transition flex items-center gap-1.5">
+              <i class="fa-regular fa-copy text-[11px]"></i>
+              <span>複製文字總表</span>
+            </button>
+          </div>
+        </div>`;
+
+      // 3. 每日精簡卡片（垂直排列）
+      const cardsHtml = dayDataList.map(info => {
+        const d = info.day;
+        const isEmpty = info.items.length === 0;
+        const isCollapsed = overviewCollapsedDays.has(d);
+        const displayItems = isKeyOnly ? info.keyItems : info.items;
+
+        const countBadgeHtml = isEmpty
+          ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold shrink-0">空檔</span>`
+          : isKeyOnly
+            ? `<span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-bold shrink-0">重點 ${info.keyItems.length}/${info.items.length}</span>`
+            : `<span class="px-2 py-0.5 rounded-full bg-cyan-50 text-cyan-700 text-[10px] font-bold shrink-0">${info.items.length} 項</span>`;
+
+        const lodgingHtml = info.lodgingLabels.length
+          ? `<div class="pl-5 flex flex-wrap items-center gap-1.5 pt-1">
+               ${info.lodgingLabels.map(name => `
+                 <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200/70 text-indigo-700 text-[10px] font-bold max-w-full">
+                   <i class="fa-solid fa-bed text-[9px] shrink-0"></i>
+                   <span class="truncate">${escapeHtml(name)}</span>
+                 </span>`).join('')}
+             </div>`
+          : '';
+
+        let bodyHtml = '';
+        if (!isCollapsed) {
+          if (isEmpty) {
+            bodyHtml = `
+              <div class="border-t border-amber-100 bg-amber-50/35 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                <span class="text-xs text-amber-800/80 font-medium">尚無安排景點</span>
+                <button type="button" onclick="openItemModal(null, ${d})"
+                  class="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-50 border border-amber-200/90 text-amber-800 text-[11px] font-bold transition shrink-0">
+                  <i class="fa-solid fa-plus mr-0.5 text-[10px]"></i>新增景點
+                </button>
+              </div>`;
+          } else if (!displayItems.length) {
+            bodyHtml = `
+              <div class="border-t border-slate-100 px-3.5 py-2.5 text-xs text-slate-400">
+                當日無重點項目（含 ${info.items.length} 個一般行程）
+              </div>`;
+          } else {
+            const rowsHtml = displayItems.map(item => {
+              const t = formatTime(item.time);
+              const style = getOverviewItemStyle(item);
+              const { meta } = parseItemMeta(item.notes);
+              const routeShort = [meta.dep, meta.arr].filter(Boolean).join(' → ');
+              const showRouteSub = style.isFlight && routeShort && !String(item.title || '').includes('→') && !String(item.title || '').includes('➔');
+              const iid = escapeJsStr(item.id);
+              return `
+                <button type="button" onclick="openItemModal('${iid}')"
+                  class="w-full text-left px-3.5 py-2.5 hover:bg-cyan-50/45 transition flex items-center gap-2 group">
+                  <span class="w-11 shrink-0 text-xs font-extrabold ${t ? 'text-blue-700 font-mono' : 'text-slate-400 font-semibold text-[11px]'}">${t ? escapeHtml(t) : '彈性'}</span>
+                  <span class="w-5 h-5 rounded-md border flex items-center justify-center shrink-0 text-[10px] ${style.colorCls}">
+                    <i class="fa-solid ${style.icon}"></i>
+                  </span>
+                  <div class="min-w-0 flex-1">
+                    <div class="text-xs sm:text-sm font-semibold text-slate-800 truncate">${escapeHtml(item.title)}</div>
+                    ${showRouteSub ? `<div class="text-[10px] font-semibold text-sky-600 truncate">${escapeHtml(routeShort)}</div>` : ''}
+                  </div>
+                  <i class="fa-solid fa-angle-right text-[10px] text-slate-300 group-hover:text-cyan-600 shrink-0 transition"></i>
+                </button>`;
+            }).join('');
+            bodyHtml = `<div class="divide-y divide-slate-100 border-t border-slate-100">${rowsHtml}</div>`;
+          }
+        }
+
+        return `
+          <div id="overview-day-card-${d}" class="bg-white rounded-2xl border ${isEmpty ? 'border-amber-200/90' : 'border-slate-200/85'} shadow-2xs overflow-hidden transition-all">
+            <div onclick="toggleOverviewDayCollapse(${d})" role="button" tabindex="0"
+              onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleOverviewDayCollapse(${d});}"
+              class="px-3.5 py-2.5 bg-slate-50/65 hover:bg-slate-100/70 transition cursor-pointer select-none">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <i class="fa-solid ${isCollapsed ? 'fa-chevron-right' : 'fa-chevron-down'} text-[10px] text-slate-400 w-3.5 text-center shrink-0"></i>
+                  <span class="text-sm font-extrabold text-slate-900 shrink-0">Day ${d}</span>
+                  ${info.shortDate ? `<span class="text-xs font-medium text-slate-500 truncate">${escapeHtml(info.shortDate)}</span>` : ''}
+                  ${countBadgeHtml}
+                </div>
+                <button type="button" onclick="event.stopPropagation(); switchTab(${d});"
+                  class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 border border-blue-200/70 text-blue-700 text-[11px] font-bold transition shrink-0 flex items-center gap-1">
+                  <span>明細</span>
+                  <i class="fa-solid fa-chevron-right text-[9px]"></i>
+                </button>
+              </div>
+              ${lodgingHtml}
+            </div>
+            ${bodyHtml}
+          </div>`;
+      }).join('');
+
+      container.innerHTML = healthHtml + toolbarHtml + `<div class="space-y-2.5">${cardsHtml}</div>`;
+    }
+
+    // =========================================================================
     // 6. 每日排程時間軸、美化備註卡片、時間選單與航班自動帶入
     // =========================================================================
     function buildNotesHtml(text) {
@@ -2160,14 +2505,7 @@
 
     function renderDayTimeline(dayNum) {
       const container = document.getElementById('timeline-container');
-      const items = allItemsCache
-        .filter(i => String(i.trip_id) === String(currentTrip.id) && Number(i.day) === Number(dayNum))
-        .sort((a, b) => {
-          const ta = formatTime(a.time) || '99:99';
-          const tb = formatTime(b.time) || '99:99';
-          if (ta !== tb) return ta.localeCompare(tb);
-          return String(a.id).localeCompare(String(b.id));
-        });
+      const items = getDayItemsSorted(dayNum);
 
       const backlogCount = allItemsCache.filter(i => String(i.trip_id) === String(currentTrip.id) && Number(i.day) === 0).length;
 
@@ -2303,7 +2641,8 @@
       opts += `<option value="-1">重要資訊</option>`;
       daySel.innerHTML = opts;
 
-      const targetDay = item ? Number(item.day) : (defaultDay !== null ? Number(defaultDay) : activeTab);
+      const fallbackDay = activeTab === -4 ? 1 : activeTab;
+      const targetDay = item ? Number(item.day) : (defaultDay !== null ? Number(defaultDay) : fallbackDay);
       daySel.value = String(targetDay);
 
       const { meta, text } = item ? parseItemMeta(item.notes) : { meta: {}, text: '' };
@@ -2824,9 +3163,7 @@
     }
 
     function openRouteModal(dayNum) {
-      const items = allItemsCache
-        .filter(i => String(i.trip_id) === String(currentTrip.id) && Number(i.day) === Number(dayNum))
-        .sort((a, b) => (formatTime(a.time) || '99:99').localeCompare(formatTime(b.time) || '99:99'));
+      const items = getDayItemsSorted(dayNum);
 
       if (items.length < 2) {
         showToast('當日至少需要 2 個景點才能規劃路線', 'info');
@@ -2879,11 +3216,7 @@
     }
 
     function launchFullDayRoute() {
-      const items = allItemsCache
-        .filter(i => String(i.trip_id) === String(currentTrip.id) && Number(i.day) === Number(activeTab))
-        .sort((a, b) => (formatTime(a.time) || '99:99').localeCompare(formatTime(b.time) || '99:99'))
-        .map(getMapTarget)
-        .filter(Boolean);
+      const items = getDayItemsSorted(activeTab).map(getMapTarget).filter(Boolean);
       if (items.length < 2) return;
 
       const origin = items[0];
