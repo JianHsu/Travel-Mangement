@@ -73,7 +73,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="font-bold text-slate-900 text-base leading-tight">TripSync</h1>
-            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v2.12.0</span>
+            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v2.13.0</span>
           </div>
           <p id="mode-badge" class="text-[11px] font-medium text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded inline-block truncate max-w-[170px] sm:max-w-none">尚未連線後端</p>
         </div>
@@ -430,7 +430,7 @@
     <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto space-y-4">
       <div class="flex items-center justify-between">
         <h3 id="item-modal-title" class="text-lg font-bold text-slate-900">新增景點</h3>
-        <button type="button" onclick="closeModal('item-modal')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
+        <button type="button" onclick="closeItemModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
@@ -568,11 +568,34 @@
             class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none text-sm"></textarea>
         </div>
 
+        <!-- Google 雲端硬碟圖片附件上傳區（最多 4 張） -->
+        <div class="bg-slate-50 border border-slate-200/85 rounded-2xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <label class="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+              <i class="fa-brands fa-google-drive text-blue-600"></i>
+              <span>附加圖片 / 票券 / 截圖</span>
+              <span id="item-img-count" class="text-[11px] font-bold text-slate-400">(0/4)</span>
+            </label>
+            <label id="item-img-upload-label"
+              class="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200/80 text-blue-700 text-xs font-bold cursor-pointer transition inline-flex items-center gap-1.5">
+              <i class="fa-solid fa-cloud-arrow-up text-[11px]"></i>
+              <span>上傳圖片</span>
+              <input type="file" id="item-img-input" accept="image/*" multiple class="hidden" onchange="handleModalImageSelect(this, 'item')">
+            </label>
+          </div>
+          <div id="item-img-uploading" class="hidden flex items-center gap-2 text-xs font-semibold text-blue-600 bg-blue-50/70 rounded-xl px-3 py-2">
+            <i class="fa-solid fa-spinner fa-spin"></i>
+            <span>正在壓縮並上傳至 Google 雲端硬碟...</span>
+          </div>
+          <div id="item-img-previews" class="grid grid-cols-4 gap-2 hidden"></div>
+          <p class="text-[11px] text-slate-400 leading-snug">圖片會自動壓縮並儲存於 Google 雲端硬碟的旅程資料夾，方便所有旅伴查看。</p>
+        </div>
+
         <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-          <button type="button" onclick="closeModal('item-modal')"
+          <button type="button" onclick="closeItemModal()"
             class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold transition">取消</button>
-          <button type="submit"
-            class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">儲存</button>
+          <button type="submit" id="item-submit-btn"
+            class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-xs sm:text-sm font-bold shadow-sm transition">儲存</button>
         </div>
       </form>
     </div>
@@ -678,7 +701,7 @@
             接續 09:00
           </button>
           <button type="button" onclick="clearBpTime()"
-            class="px-2 py-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 text-xs font-medium transition">
+            class="px-2.5 py-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 text-xs font-medium transition">
             清除
           </button>
         </div>
@@ -720,7 +743,7 @@
     <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto space-y-4">
       <div class="flex items-center justify-between">
         <h3 id="expense-modal-title" class="text-lg font-bold text-slate-900"><i class="fa-solid fa-receipt text-emerald-600 mr-2"></i>新增花費</h3>
-        <button type="button" onclick="closeModal('expense-modal')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
+        <button type="button" onclick="closeExpenseModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
@@ -774,11 +797,34 @@
           <input type="text" id="exp-notes" placeholder="例如：含稅、刷卡手續費"
             class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-emerald-500 outline-none text-sm">
         </div>
+
+        <!-- 收據 / 發票圖片上傳區（最多 4 張） -->
+        <div class="bg-emerald-50/50 border border-emerald-200/80 rounded-2xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <label class="text-xs font-semibold text-emerald-900 flex items-center gap-1.5">
+              <i class="fa-solid fa-camera text-emerald-600"></i>
+              <span>收據 / 明細照片</span>
+              <span id="exp-img-count" class="text-[11px] font-bold text-emerald-600/80">(0/4)</span>
+            </label>
+            <label id="exp-img-upload-label"
+              class="px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold cursor-pointer transition inline-flex items-center gap-1.5">
+              <i class="fa-solid fa-cloud-arrow-up text-[11px]"></i>
+              <span>上傳收據</span>
+              <input type="file" id="exp-img-input" accept="image/*" multiple class="hidden" onchange="handleModalImageSelect(this, 'expense')">
+            </label>
+          </div>
+          <div id="exp-img-uploading" class="hidden flex items-center gap-2 text-xs font-semibold text-emerald-700 bg-white/80 rounded-xl px-3 py-2">
+            <i class="fa-solid fa-spinner fa-spin"></i>
+            <span>正在壓縮並上傳收據至雲端硬碟...</span>
+          </div>
+          <div id="exp-img-previews" class="grid grid-cols-4 gap-2 hidden"></div>
+        </div>
+
         <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-          <button type="button" onclick="closeModal('expense-modal')"
+          <button type="button" onclick="closeExpenseModal()"
             class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold transition">取消</button>
-          <button type="submit"
-            class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">儲存花費</button>
+          <button type="submit" id="exp-submit-btn"
+            class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs sm:text-sm font-bold shadow-sm transition">儲存花費</button>
         </div>
       </form>
     </div>
@@ -1020,16 +1066,56 @@
     </div>
   </div>
 
+  <!-- Modal 8: 圖片全螢幕燈箱檢視器 -->
+  <div id="image-lightbox-modal" onclick="if(event.target===this) closeImageLightbox();"
+    class="fixed inset-0 bg-slate-950/90 backdrop-blur-sm z-[60] hidden flex flex-col justify-between p-4 sm:p-6">
+    <!-- 頂部列：計數、檔名、原圖連結與關閉 -->
+    <div class="flex items-center justify-between gap-2 text-white max-w-4xl w-full mx-auto">
+      <div class="flex items-center gap-2 min-w-0">
+        <span id="lightbox-counter" class="px-2.5 py-1 rounded-full bg-white/15 text-xs font-bold shrink-0">1 / 1</span>
+        <span id="lightbox-caption" class="text-xs sm:text-sm font-medium text-slate-200 truncate"></span>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <a id="lightbox-drive-link" href="#" target="_blank" rel="noopener noreferrer"
+          class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold transition inline-flex items-center gap-1.5">
+          <i class="fa-brands fa-google-drive"></i>
+          <span class="hidden sm:inline">開啟原圖</span>
+        </a>
+        <button type="button" onclick="closeImageLightbox()" title="關閉"
+          class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- 中央大圖與左右切換 -->
+    <div class="relative flex-1 flex items-center justify-center my-3 min-h-0 max-w-5xl w-full mx-auto">
+      <button type="button" id="lightbox-prev-btn" onclick="stepImageLightbox(-1)"
+        class="hidden absolute left-1 sm:left-3 z-10 w-10 h-10 rounded-full bg-black/50 hover:bg-black/75 text-white flex items-center justify-center transition">
+        <i class="fa-solid fa-chevron-left"></i>
+      </button>
+      <img id="lightbox-img" src="" alt="附加圖片預覽"
+        class="max-h-[76vh] max-w-full rounded-2xl shadow-2xl object-contain bg-slate-900/50 select-none">
+      <button type="button" id="lightbox-next-btn" onclick="stepImageLightbox(1)"
+        class="hidden absolute right-1 sm:right-3 z-10 w-10 h-10 rounded-full bg-black/50 hover:bg-black/75 text-white flex items-center justify-center transition">
+        <i class="fa-solid fa-chevron-right"></i>
+      </button>
+    </div>
+
+    <!-- 底部縮圖導覽 -->
+    <div id="lightbox-thumbs" class="flex items-center justify-center gap-2 overflow-x-auto no-scrollbar max-w-3xl w-full mx-auto min-h-[44px]"></div>
+  </div>
+
   <!-- 頁尾版本號 -->
   <footer class="w-full max-w-3xl mx-auto px-4 py-6 text-center text-xs text-slate-400">
-    TripSync · 版本 <span id="app-version-footer">v2.12.0</span>
+    TripSync · 版本 <span id="app-version-footer">v2.13.0</span>
   </footer>
 
   <script>
     // =========================================================================
     // 1. 全域狀態、常數與安全儲存工具
     // =========================================================================
-    const APP_VERSION = 'v2.12.0';
+    const APP_VERSION = 'v2.13.0';
 
     // Google Apps Script Web App 後端網址
     const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbyc1NVUZelAI4pDwkzLhT8lzGPW0GCSknoU_vqWQVmbtDHv2dJdQRLbvpLa2FLYw9w/exec';
@@ -1053,6 +1139,19 @@
     // 行程總覽（虛擬頁籤 activeTab = -4）狀態
     let overviewFilterMode = 'all';
     let overviewCollapsedDays = new Set();
+
+    // Google 雲端硬碟圖片上傳與燈箱狀態
+    const MAX_ITEM_IMAGES = 4;
+    const IMAGE_MAX_DIMENSION = 1600;
+    const IMAGE_JPEG_QUALITY = 0.82;
+    let itemDraftImages = [];
+    let itemRemovedImageIds = [];
+    let itemUploadingCount = 0;
+    let expDraftImages = [];
+    let expRemovedImageIds = [];
+    let expUploadingCount = 0;
+    let lightboxImages = [];
+    let lightboxIndex = 0;
 
     const BACKLOG_CATEGORIES = ['景點', '餐廳', '購物', '咖啡/甜點', '體驗', '其他'];
     const INFO_CATEGORIES = ['航班/交通', '住宿資訊', '票券/預約', '保險/文件', '緊急聯絡', '其他'];
@@ -1358,6 +1457,327 @@
           if (ta !== tb) return ta.localeCompare(tb);
           return String(a.id).localeCompare(String(b.id));
         });
+    }
+
+    // =========================================================================
+    // 1.5 Google 雲端硬碟圖片壓縮、上傳、預覽與全螢幕燈箱
+    // =========================================================================
+    function sanitizeImageList(rawList) {
+      if (!Array.isArray(rawList)) return [];
+      return rawList
+        .filter(img => img && typeof img.id === 'string' && img.id.trim())
+        .map(img => ({
+          id: String(img.id).trim(),
+          name: String(img.name || '圖片').trim().slice(0, 60)
+        }))
+        .slice(0, MAX_ITEM_IMAGES);
+    }
+
+    function getDriveThumbUrl(fileId) {
+      return `https://lh3.googleusercontent.com/d/${encodeURIComponent(fileId)}=w400`;
+    }
+
+    function getDriveFullUrl(fileId) {
+      return `https://lh3.googleusercontent.com/d/${encodeURIComponent(fileId)}=w1600`;
+    }
+
+    function getDriveFallbackUrl(fileId, width = 1200) {
+      return `https://drive.google.com/thumbnail?id=${encodeURIComponent(fileId)}&sz=w${width}`;
+    }
+
+    function getDriveViewUrl(fileId) {
+      return `https://drive.google.com/file/d/${encodeURIComponent(fileId)}/view`;
+    }
+
+    function handleDriveImgError(imgEl, fileId, width) {
+      if (!imgEl || imgEl.dataset.fallbackTried === '1') return;
+      imgEl.dataset.fallbackTried = '1';
+      imgEl.src = getDriveFallbackUrl(fileId, width || 1200);
+    }
+
+    // 前端自動縮圖與壓縮（將手機原圖縮至最長邊 1600px、JPEG 品質 0.82，大幅提升上傳與讀取速度）
+    function compressImageFile(file) {
+      return new Promise((resolve, reject) => {
+        if (!file || !String(file.type || '').startsWith('image/')) {
+          reject(new Error('僅支援上傳圖片檔案'));
+          return;
+        }
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('無法讀取圖片檔案'));
+        reader.onload = () => {
+          const dataUrl = String(reader.result || '');
+          // 若為 2MB 以下 GIF 動圖則直接保留
+          if (file.type === 'image/gif' && file.size <= 2 * 1024 * 1024) {
+            const base64Data = dataUrl.split(',')[1] || '';
+            resolve({ base64Data, mimeType: 'image/gif', fileName: file.name || 'image.gif' });
+            return;
+          }
+
+          const img = new Image();
+          img.onerror = () => reject(new Error('圖片格式損毀或瀏覽器無法解碼'));
+          img.onload = () => {
+            try {
+              let w = img.naturalWidth || img.width;
+              let h = img.naturalHeight || img.height;
+              if (w > IMAGE_MAX_DIMENSION || h > IMAGE_MAX_DIMENSION) {
+                const ratio = Math.min(IMAGE_MAX_DIMENSION / w, IMAGE_MAX_DIMENSION / h);
+                w = Math.max(1, Math.round(w * ratio));
+                h = Math.max(1, Math.round(h * ratio));
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, w, h);
+              ctx.drawImage(img, 0, 0, w, h);
+
+              const outDataUrl = canvas.toDataURL('image/jpeg', IMAGE_JPEG_QUALITY);
+              const base64Data = outDataUrl.split(',')[1] || '';
+              if (!base64Data) throw new Error('圖片壓縮失敗');
+              const baseName = String(file.name || 'photo').replace(/\.[^.]+$/, '');
+              resolve({
+                base64Data,
+                mimeType: 'image/jpeg',
+                fileName: `${baseName.slice(0, 40)}.jpg`
+              });
+            } catch (err) {
+              reject(err);
+            }
+          };
+          img.src = dataUrl;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderModalImagePreviews(mode) {
+      const isExp = mode === 'expense';
+      const list = isExp ? expDraftImages : itemDraftImages;
+      const uploading = isExp ? expUploadingCount : itemUploadingCount;
+
+      const countEl = document.getElementById(isExp ? 'exp-img-count' : 'item-img-count');
+      const uploadLabel = document.getElementById(isExp ? 'exp-img-upload-label' : 'item-img-upload-label');
+      const uploadingEl = document.getElementById(isExp ? 'exp-img-uploading' : 'item-img-uploading');
+      const previewsEl = document.getElementById(isExp ? 'exp-img-previews' : 'item-img-previews');
+      const submitBtn = document.getElementById(isExp ? 'exp-submit-btn' : 'item-submit-btn');
+
+      if (countEl) countEl.textContent = `(${list.length}/${MAX_ITEM_IMAGES})`;
+      if (uploadLabel) {
+        const disabled = list.length >= MAX_ITEM_IMAGES || uploading > 0;
+        uploadLabel.classList.toggle('opacity-50', disabled);
+        uploadLabel.classList.toggle('pointer-events-none', disabled);
+      }
+      if (uploadingEl) uploadingEl.classList.toggle('hidden', uploading <= 0);
+      if (submitBtn) submitBtn.disabled = uploading > 0;
+
+      if (!previewsEl) return;
+      if (!list.length) {
+        previewsEl.classList.add('hidden');
+        previewsEl.innerHTML = '';
+        return;
+      }
+
+      previewsEl.classList.remove('hidden');
+      previewsEl.innerHTML = list.map((img, idx) => {
+        const fid = escapeJsStr(img.id);
+        return `
+          <div class="relative group aspect-square rounded-xl overflow-hidden border border-slate-200 bg-white">
+            <img src="${escapeHtml(getDriveThumbUrl(img.id))}" alt="${escapeHtml(img.name)}"
+              onerror="handleDriveImgError(this, '${fid}', 400)"
+              onclick="openDraftImageLightbox('${mode}', ${idx})"
+              class="w-full h-full object-cover cursor-pointer group-hover:scale-105 transition">
+            <button type="button" onclick="removeModalDraftImage('${mode}', ${idx})" title="移除圖片"
+              class="absolute top-1 right-1 w-6 h-6 rounded-full bg-slate-900/75 hover:bg-red-600 text-white text-[10px] flex items-center justify-center shadow transition">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>`;
+      }).join('');
+    }
+
+    async function handleModalImageSelect(inputEl, mode) {
+      if (!currentTrip || !inputEl || !inputEl.files || !inputEl.files.length) return;
+      const isExp = mode === 'expense';
+      const list = isExp ? expDraftImages : itemDraftImages;
+      const remaining = MAX_ITEM_IMAGES - list.length;
+
+      if (remaining <= 0) {
+        showToast(`每筆項目最多上傳 ${MAX_ITEM_IMAGES} 張圖片`, 'error');
+        inputEl.value = '';
+        return;
+      }
+
+      const files = Array.from(inputEl.files).slice(0, remaining);
+      if (inputEl.files.length > remaining) {
+        showToast(`已自動選取前 ${remaining} 張（單筆上限 ${MAX_ITEM_IMAGES} 張）`, 'info');
+      }
+      inputEl.value = '';
+
+      for (const file of files) {
+        if (isExp) expUploadingCount++;
+        else itemUploadingCount++;
+        renderModalImagePreviews(mode);
+
+        try {
+          const compressed = await compressImageFile(file);
+          const res = await callApi({
+            action: 'uploadImage',
+            tripId: currentTrip.id,
+            fileName: compressed.fileName,
+            mimeType: compressed.mimeType,
+            base64Data: compressed.base64Data
+          });
+          if (res.image && res.image.id) {
+            list.push({
+              id: String(res.image.id),
+              name: String(res.image.name || compressed.fileName),
+              isNew: true
+            });
+            showToast('圖片已上傳至 Google 雲端硬碟', 'success');
+          }
+        } catch (err) {
+          showToast('圖片上傳失敗：' + err.message, 'error');
+        } finally {
+          if (isExp) expUploadingCount = Math.max(0, expUploadingCount - 1);
+          else itemUploadingCount = Math.max(0, itemUploadingCount - 1);
+          renderModalImagePreviews(mode);
+        }
+      }
+    }
+
+    function removeModalDraftImage(mode, idx) {
+      const isExp = mode === 'expense';
+      const list = isExp ? expDraftImages : itemDraftImages;
+      const removedArr = isExp ? expRemovedImageIds : itemRemovedImageIds;
+      const removed = list.splice(idx, 1)[0];
+      if (removed && removed.id) {
+        if (removed.isNew && currentTrip) {
+          // 尚未儲存的新圖片直接從雲端硬碟移至垃圾桶
+          callApi({ action: 'deleteImage', fileId: removed.id, tripId: currentTrip.id }).catch(() => {});
+        } else {
+          removedArr.push(removed.id);
+        }
+      }
+      renderModalImagePreviews(mode);
+    }
+
+    function cleanupUnsavedDraftImages(draftList) {
+      if (!currentTrip || !Array.isArray(draftList)) return;
+      draftList.forEach(img => {
+        if (img && img.isNew && img.id) {
+          callApi({ action: 'deleteImage', fileId: img.id, tripId: currentTrip.id }).catch(() => {});
+        }
+      });
+    }
+
+    function closeItemModal() {
+      cleanupUnsavedDraftImages(itemDraftImages);
+      itemDraftImages = [];
+      itemRemovedImageIds = [];
+      itemUploadingCount = 0;
+      closeModal('item-modal');
+    }
+
+    function closeExpenseModal() {
+      cleanupUnsavedDraftImages(expDraftImages);
+      expDraftImages = [];
+      expRemovedImageIds = [];
+      expUploadingCount = 0;
+      closeModal('expense-modal');
+    }
+
+    // 卡片內縮圖列 HTML
+    function buildImagesGridHtml(itemId, rawImages) {
+      const images = sanitizeImageList(rawImages);
+      if (!images.length) return '';
+      const iid = escapeJsStr(itemId);
+      return `
+        <div class="mt-2 flex items-center gap-2 overflow-x-auto thin-scrollbar pb-1">
+          ${images.map((img, idx) => {
+            const fid = escapeJsStr(img.id);
+            return `
+              <button type="button" onclick="openItemImageLightbox('${iid}', ${idx})" title="點擊放大檢視：${escapeHtml(img.name)}"
+                class="relative shrink-0 w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 hover:border-blue-400 transition group">
+                <img src="${escapeHtml(getDriveThumbUrl(img.id))}" alt="${escapeHtml(img.name)}" loading="lazy"
+                  onerror="handleDriveImgError(this, '${fid}', 400)"
+                  class="w-full h-full object-cover group-hover:scale-105 transition">
+              </button>`;
+          }).join('')}
+        </div>`;
+    }
+
+    function openItemImageLightbox(itemId, startIdx = 0) {
+      const item = allItemsCache.find(i => String(i.id) === String(itemId));
+      if (!item) return;
+      const images = sanitizeImageList(parseItemMeta(item.notes).meta.images);
+      if (!images.length) return;
+      openImageLightboxWithList(images, startIdx);
+    }
+
+    function openDraftImageLightbox(mode, startIdx = 0) {
+      const list = mode === 'expense' ? expDraftImages : itemDraftImages;
+      if (!list.length) return;
+      openImageLightboxWithList(list, startIdx);
+    }
+
+    function openImageLightboxWithList(images, startIdx = 0) {
+      lightboxImages = images.slice();
+      lightboxIndex = Math.max(0, Math.min(lightboxImages.length - 1, Number(startIdx) || 0));
+      renderImageLightbox();
+      openModal('image-lightbox-modal');
+    }
+
+    function closeImageLightbox() {
+      closeModal('image-lightbox-modal');
+      const imgEl = document.getElementById('lightbox-img');
+      if (imgEl) imgEl.src = '';
+    }
+
+    function stepImageLightbox(delta) {
+      if (lightboxImages.length <= 1) return;
+      lightboxIndex = (lightboxIndex + delta + lightboxImages.length) % lightboxImages.length;
+      renderImageLightbox();
+    }
+
+    function jumpImageLightbox(idx) {
+      if (idx < 0 || idx >= lightboxImages.length) return;
+      lightboxIndex = idx;
+      renderImageLightbox();
+    }
+
+    function renderImageLightbox() {
+      const cur = lightboxImages[lightboxIndex];
+      if (!cur) return;
+
+      document.getElementById('lightbox-counter').textContent = `${lightboxIndex + 1} / ${lightboxImages.length}`;
+      document.getElementById('lightbox-caption').textContent = cur.name || '附加圖片';
+      document.getElementById('lightbox-drive-link').href = getDriveViewUrl(cur.id);
+
+      const imgEl = document.getElementById('lightbox-img');
+      imgEl.dataset.fallbackTried = '0';
+      imgEl.onerror = () => handleDriveImgError(imgEl, cur.id, 1600);
+      imgEl.src = getDriveFullUrl(cur.id);
+
+      const showNav = lightboxImages.length > 1;
+      document.getElementById('lightbox-prev-btn').classList.toggle('hidden', !showNav);
+      document.getElementById('lightbox-next-btn').classList.toggle('hidden', !showNav);
+
+      const thumbsEl = document.getElementById('lightbox-thumbs');
+      if (showNav) {
+        thumbsEl.innerHTML = lightboxImages.map((img, i) => {
+          const fid = escapeJsStr(img.id);
+          const active = i === lightboxIndex;
+          return `
+            <button type="button" onclick="jumpImageLightbox(${i})"
+              class="shrink-0 w-11 h-11 rounded-lg overflow-hidden border-2 transition ${active ? 'border-blue-400 scale-105' : 'border-transparent opacity-55 hover:opacity-90'}">
+              <img src="${escapeHtml(getDriveThumbUrl(img.id))}" alt=""
+                onerror="handleDriveImgError(this, '${fid}', 200)"
+                class="w-full h-full object-cover">
+            </button>`;
+        }).join('');
+      } else {
+        thumbsEl.innerHTML = '';
+      }
     }
 
     // =========================================================================
@@ -2181,7 +2601,7 @@
     }
 
     // =========================================================================
-    // 5.5 行程總覽 (虛擬頁籤 activeTab = -4，方案 2 實用完整版)
+    // 5.5 行程總覽 (虛擬頁籤 activeTab = -4)
     // =========================================================================
     function isKeyOverviewItem(item) {
       if (!item) return false;
@@ -2339,7 +2759,6 @@
         });
       }
 
-      // 1. 頂部迷你健檢列
       const emptyHintText = emptyDays.length <= 4
         ? `（${emptyDays.map(d => 'Day ' + d).join('、')}）`
         : '';
@@ -2361,7 +2780,6 @@
                </span>`}
         </div>`;
 
-      // 2. 快捷工具列：全部 / 僅看重點、展開 / 收合、複製文字總表
       const toolbarHtml = `
         <div class="flex flex-wrap items-center justify-between gap-2 bg-white rounded-2xl p-2.5 border border-slate-200/80">
           <div class="inline-flex p-0.5 rounded-xl bg-slate-100 border border-slate-200/70">
@@ -2388,7 +2806,6 @@
           </div>
         </div>`;
 
-      // 3. 每日精簡卡片（垂直排列）
       const cardsHtml = dayDataList.map(info => {
         const d = info.day;
         const isEmpty = info.items.length === 0;
@@ -2432,6 +2849,7 @@
               const t = formatTime(item.time);
               const style = getOverviewItemStyle(item);
               const { meta } = parseItemMeta(item.notes);
+              const imgCount = sanitizeImageList(meta.images).length;
               const routeShort = [meta.dep, meta.arr].filter(Boolean).join(' → ');
               const showRouteSub = style.isFlight && routeShort && !String(item.title || '').includes('→') && !String(item.title || '').includes('➔');
               const iid = escapeJsStr(item.id);
@@ -2446,6 +2864,7 @@
                     <div class="text-xs sm:text-sm font-semibold text-slate-800 truncate">${escapeHtml(item.title)}</div>
                     ${showRouteSub ? `<div class="text-[10px] font-semibold text-sky-600 truncate">${escapeHtml(routeShort)}</div>` : ''}
                   </div>
+                  ${imgCount > 0 ? `<span class="text-[10px] font-bold text-slate-400 shrink-0 inline-flex items-center gap-0.5"><i class="fa-regular fa-image"></i>${imgCount}</span>` : ''}
                   <i class="fa-solid fa-angle-right text-[10px] text-slate-300 group-hover:text-cyan-600 shrink-0 transition"></i>
                 </button>`;
             }).join('');
@@ -2556,7 +2975,6 @@
              </span>`
           : '';
 
-        // 與下一站間的快捷導航列
         let connectorHtml = '';
         if (idx < items.length - 1) {
           const nextItem = items[idx + 1];
@@ -2618,6 +3036,7 @@
                   <span class="break-words">${escapeHtml(locInfo.displayText)}</span>
                 </div>` : ''}
               ${buildNotesHtml(text)}
+              ${buildImagesGridHtml(item.id, meta.images)}
             </div>
           </div>
           ${connectorHtml}`;
@@ -2650,6 +3069,12 @@
       document.getElementById('item-title').value = item ? (item.title || '') : '';
       document.getElementById('item-location').value = item ? (item.location || '') : '';
       document.getElementById('item-notes').value = text || '';
+
+      // 初始化圖片草稿
+      itemDraftImages = sanitizeImageList(meta.images).map(img => ({ id: img.id, name: img.name, isNew: false }));
+      itemRemovedImageIds = [];
+      itemUploadingCount = 0;
+      renderModalImagePreviews('item');
 
       // 初始化航班欄位與同步設定
       document.getElementById('info-flight-no').value = meta.flightNo || '';
@@ -3001,6 +3426,10 @@
     async function saveItem(e) {
       e.preventDefault();
       if (!currentTrip) return;
+      if (itemUploadingCount > 0) {
+        showToast('圖片尚在上傳中，請稍候片刻', 'info');
+        return;
+      }
 
       const existingId = document.getElementById('item-id').value.trim();
       const dayVal = Number(document.getElementById('item-day').value);
@@ -3011,6 +3440,15 @@
 
       const prev = existingId ? allItemsCache.find(i => String(i.id) === existingId) : null;
       const meta = prev ? Object.assign({}, parseItemMeta(prev.notes).meta) : {};
+
+      // 儲存雲端硬碟圖片附件清單
+      const finalImages = itemDraftImages.map(img => ({ id: img.id, name: img.name }));
+      if (finalImages.length) meta.images = finalImages;
+      else delete meta.images;
+
+      const removedIds = itemRemovedImageIds.slice();
+      itemDraftImages = [];
+      itemRemovedImageIds = [];
 
       let timeVal = '';
       if (dayVal >= 1) {
@@ -3072,6 +3510,7 @@
         if (dayVal === -1) {
           await syncInfoItemToDays(itemObj, meta, notesText);
         }
+        cleanupRemovedDriveImages(removedIds, currentTrip.id);
         renderTabs();
         renderActivePanel();
         showToast(existingId ? '已更新項目' : '已新增項目', 'success');
@@ -3079,6 +3518,23 @@
         showToast('儲存失敗：' + err.message, 'error');
         syncFromCloud(true);
       }
+    }
+
+    // 確認沒有其他項目（例如同步子項目或複製的備選）仍引用同一張圖片後，再從雲端硬碟移至垃圾桶
+    function cleanupRemovedDriveImages(fileIds, tripId) {
+      if (!tripId || !Array.isArray(fileIds) || !fileIds.length) return;
+      const referencedIds = new Set();
+      allItemsCache.forEach(item => {
+        if (String(item.trip_id) !== String(tripId)) return;
+        const imgs = sanitizeImageList(parseItemMeta(item.notes).meta.images);
+        imgs.forEach(img => referencedIds.add(String(img.id)));
+      });
+      const uniqueIds = Array.from(new Set(fileIds.map(id => String(id || '').trim()).filter(Boolean)));
+      uniqueIds.forEach(fid => {
+        if (!referencedIds.has(fid)) {
+          callApi({ action: 'deleteImage', fileId: fid, tripId }).catch(() => {});
+        }
+      });
     }
 
     async function syncInfoItemToDays(infoItem, meta, notesText) {
@@ -3096,8 +3552,9 @@
         await callApi({ action: 'deleteItem', itemId: del.id });
       }
 
-      // 新增或更新選取天數的行程項目
+      // 新增或更新選取天數的行程項目（連同票券／住宿圖片一併同步）
       const totalSpan = targetDays.length;
+      const syncedImages = sanitizeImageList(meta.images);
       for (let idx = 0; idx < totalSpan; idx++) {
         const d = Number(targetDays[idx]);
         const prevChild = existingSynced.find(i => Number(i.day) === d);
@@ -3114,6 +3571,7 @@
         if (meta.dep) childMeta.dep = meta.dep;
         if (meta.arr) childMeta.arr = meta.arr;
         if (meta.arrTime) childMeta.arrTime = meta.arrTime;
+        if (syncedImages.length) childMeta.images = syncedImages;
 
         const childObj = {
           id: prevChild ? prevChild.id : `${infoItem.id}_d${d}`,
@@ -3137,7 +3595,14 @@
         ? allItemsCache.filter(i => Number(i.day) >= 1 && parseItemMeta(i.notes).meta.syncedFrom === itemId)
         : [];
 
+      const itemsToRemove = [target, ...syncedChildren].filter(Boolean);
+      const candidateImageIds = [];
+      itemsToRemove.forEach(it => {
+        sanitizeImageList(parseItemMeta(it.notes).meta.images).forEach(img => candidateImageIds.push(img.id));
+      });
+
       const idsToRemove = new Set([String(itemId), ...syncedChildren.map(c => String(c.id))]);
+      const tripIdForCleanup = (target && target.trip_id) || (currentTrip && currentTrip.id);
       allItemsCache = allItemsCache.filter(i => !idsToRemove.has(String(i.id)));
       saveLocalCache();
       renderTabs();
@@ -3147,6 +3612,7 @@
         for (const id of idsToRemove) {
           await callApi({ action: 'deleteItem', itemId: id });
         }
+        cleanupRemovedDriveImages(candidateImageIds, tripIdForCleanup);
         showToast(syncedChildren.length ? '已刪除該筆資訊與同步的行程項目' : '已刪除項目', 'success');
       } catch (err) {
         showToast('刪除失敗：' + err.message, 'error');
@@ -3299,6 +3765,7 @@
                   <span class="break-words">${escapeHtml(locInfo.displayText)}</span>
                 </div>` : ''}
               ${buildNotesHtml(text)}
+              ${buildImagesGridHtml(item.id, meta.images)}
             </div>
           </div>`;
       }).join('');
@@ -3384,12 +3851,14 @@
 
       listEl.innerHTML = items.map(item => {
         const { meta, text } = parseItemMeta(item.notes);
+        const imgCount = sanitizeImageList(meta.images).length;
         return `
           <div class="bg-slate-50 rounded-2xl p-3 border border-slate-200/80 flex items-center justify-between gap-2.5">
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-1.5">
                 <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold shrink-0">${escapeHtml(meta.category || '景點')}</span>
                 <span class="text-xs sm:text-sm font-bold text-slate-900 truncate">${escapeHtml(item.title)}</span>
+                ${imgCount > 0 ? `<span class="text-[10px] font-bold text-slate-400 shrink-0"><i class="fa-regular fa-image mr-0.5"></i>${imgCount}</span>` : ''}
               </div>
               ${text ? `<p class="text-[11px] text-slate-500 truncate mt-0.5">${escapeHtml(text)}</p>` : ''}
             </div>
@@ -3460,7 +3929,6 @@
       const filtered = (infoFilterCat === '全部'
         ? allInfo.slice()
         : allInfo.filter(i => (parseItemMeta(i.notes).meta.category || '其他') === infoFilterCat))
-        // 已安排進行程（有日期／同步天數）的項目置於前方並依起始日期與時間排序
         .sort((a, b) => {
           const ma = parseItemMeta(a.notes).meta;
           const mb = parseItemMeta(b.notes).meta;
@@ -3483,7 +3951,7 @@
           <div class="bg-white rounded-3xl border border-dashed border-indigo-200 p-10 text-center space-y-1.5">
             <i class="fa-solid fa-circle-info text-2xl text-indigo-300"></i>
             <p class="text-sm font-bold text-slate-600">尚未建立重要資訊</p>
-            <p class="text-xs text-slate-400">可記錄航班班號、多日住宿與票券預約，並自動同步到對應每日行程！</p>
+            <p class="text-xs text-slate-400">可記錄航班班號、多日住宿與票券預約，並附加截圖或憑證自動同步到每日行程！</p>
           </div>`;
         return;
       }
@@ -3550,6 +4018,7 @@
                   <span class="break-words">${escapeHtml(locInfo.displayText)}</span>
                 </div>` : ''}
               ${buildNotesHtml(text)}
+              ${buildImagesGridHtml(item.id, meta.images)}
             </div>
           </div>`;
       }).join('');
@@ -3667,7 +4136,6 @@
       };
       updateTripFxModalStatus();
 
-      // 收集目前旅程主要幣別與已記帳使用到的外幣
       const usedSet = new Set();
       if (currentTrip.currency && currentTrip.currency !== 'TWD') usedSet.add(currentTrip.currency);
       allItemsCache
@@ -3815,7 +4283,7 @@
     }
 
     // =========================================================================
-    // 11. 分帳記帳 (day = -2) — 統一新台幣 (TWD) 計價與最少轉帳結算
+    // 11. 分帳記帳 (day = -2) — 統一新台幣 (TWD) 計價、收據圖片與最少轉帳結算
     // =========================================================================
     function renderExpensesView() {
       const container = document.getElementById('timeline-container');
@@ -3877,7 +4345,6 @@
         return `<span class="px-2.5 py-1 rounded-xl bg-white/15 text-white text-xs font-bold">1 ${escapeHtml(cur)} = ${r} TWD</span>`;
       }).join('');
 
-      // 精簡整合樣式：總花費主卡片底下僅保留匯率本身與「修改匯率」按鈕
       const summaryCardHtml = `
         <div class="bg-gradient-to-br from-emerald-600 to-teal-700 text-white rounded-3xl p-5 shadow-sm space-y-3.5">
           <div class="flex items-center justify-between gap-2">
@@ -3903,12 +4370,11 @@
           <div class="bg-white rounded-3xl border border-dashed border-emerald-200 p-10 text-center space-y-1.5">
             <i class="fa-solid fa-receipt text-2xl text-emerald-300"></i>
             <p class="text-sm font-bold text-slate-600">尚未記錄任何分帳花費</p>
-            <p class="text-xs text-slate-400">點擊右上角「記一筆」，系統將自動依基準匯率換算台幣並計算轉帳建議！</p>
+            <p class="text-xs text-slate-400">點擊右上角「記一筆」，可上傳收據照片並自動換算台幣結算！</p>
           </div>`;
         return;
       }
 
-      // 最少次數結算轉帳演算法
       const debtors = [];
       const creditors = [];
       Object.keys(balances).forEach(em => {
@@ -3970,33 +4436,36 @@
         const iid = escapeJsStr(exp.id);
 
         return `
-          <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs flex items-start justify-between gap-3">
-            <div class="min-w-0 flex-1 space-y-1">
-              <div class="flex flex-wrap items-center gap-1.5">
-                <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[10px] font-bold">${escapeHtml(meta.category || '其他')}</span>
-                <h4 class="text-sm sm:text-base font-extrabold text-slate-900 break-words">${escapeHtml(exp.title)}</h4>
+          <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs space-y-2">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[10px] font-bold">${escapeHtml(meta.category || '其他')}</span>
+                  <h4 class="text-sm sm:text-base font-extrabold text-slate-900 break-words">${escapeHtml(exp.title)}</h4>
+                </div>
+                <div class="text-xs text-slate-500">
+                  <span class="font-bold text-slate-700">${escapeHtml(getMemberName(meta.payer))}</span> 先付 ·
+                  ${split.length} 人分攤（每人約 NT$ ${perPersonTwd.toLocaleString()}）
+                </div>
+                <div class="text-[11px] text-slate-400">分攤：${split.map(em => escapeHtml(getMemberName(em))).join('、')}</div>
+                ${text ? `<div class="text-xs text-slate-500 pt-0.5"><i class="fa-regular fa-note-sticky mr-1 text-slate-400"></i>${escapeHtml(text)}</div>` : ''}
               </div>
-              <div class="text-xs text-slate-500">
-                <span class="font-bold text-slate-700">${escapeHtml(getMemberName(meta.payer))}</span> 先付 ·
-                ${split.length} 人分攤（每人約 NT$ ${perPersonTwd.toLocaleString()}）
+              <div class="text-right shrink-0 space-y-1">
+                <div class="text-sm sm:text-base font-extrabold text-emerald-700">NT$ ${twd.toLocaleString()}</div>
+                ${cur !== 'TWD' ? `<div class="text-[11px] font-semibold text-slate-400">${escapeHtml(cur)} ${amt.toLocaleString()}</div>` : ''}
+                <div class="flex items-center justify-end gap-1 pt-1">
+                  <button type="button" onclick="openExpenseModal('${iid}')" title="編輯"
+                    class="w-7 h-7 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 flex items-center justify-center transition">
+                    <i class="fa-solid fa-pen text-[11px]"></i>
+                  </button>
+                  <button type="button" onclick="deleteExpense('${iid}', this)" title="刪除"
+                    class="w-7 h-7 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center transition">
+                    <i class="fa-solid fa-trash-can text-[11px]"></i>
+                  </button>
+                </div>
               </div>
-              <div class="text-[11px] text-slate-400">分攤：${split.map(em => escapeHtml(getMemberName(em))).join('、')}</div>
-              ${text ? `<div class="text-xs text-slate-500 pt-0.5"><i class="fa-regular fa-note-sticky mr-1 text-slate-400"></i>${escapeHtml(text)}</div>` : ''}
             </div>
-            <div class="text-right shrink-0 space-y-1">
-              <div class="text-sm sm:text-base font-extrabold text-emerald-700">NT$ ${twd.toLocaleString()}</div>
-              ${cur !== 'TWD' ? `<div class="text-[11px] font-semibold text-slate-400">${escapeHtml(cur)} ${amt.toLocaleString()}</div>` : ''}
-              <div class="flex items-center justify-end gap-1 pt-1">
-                <button type="button" onclick="openExpenseModal('${iid}')" title="編輯"
-                  class="w-7 h-7 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 flex items-center justify-center transition">
-                  <i class="fa-solid fa-pen text-[11px]"></i>
-                </button>
-                <button type="button" onclick="deleteExpense('${iid}', this)" title="刪除"
-                  class="w-7 h-7 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center transition">
-                  <i class="fa-solid fa-trash-can text-[11px]"></i>
-                </button>
-              </div>
-            </div>
+            ${buildImagesGridHtml(exp.id, meta.images)}
           </div>`;
       }).join('');
 
@@ -4016,6 +4485,12 @@
       document.getElementById('exp-amount').value = meta.amount || '';
       document.getElementById('exp-cat').value = meta.category || '餐飲';
       document.getElementById('exp-notes').value = text || '';
+
+      // 初始化收據圖片草稿
+      expDraftImages = sanitizeImageList(meta.images).map(img => ({ id: img.id, name: img.name, isNew: false }));
+      expRemovedImageIds = [];
+      expUploadingCount = 0;
+      renderModalImagePreviews('expense');
 
       const curSel = document.getElementById('exp-currency');
       const defCur = meta.currency || currentTrip.currency || 'JPY';
@@ -4044,6 +4519,10 @@
     async function saveExpense(e) {
       e.preventDefault();
       if (!currentTrip) return;
+      if (expUploadingCount > 0) {
+        showToast('收據圖片尚在上傳中，請稍候片刻', 'info');
+        return;
+      }
       const splitWith = Array.from(document.querySelectorAll('.exp-split-cb:checked')).map(cb => normalizeEmail(cb.value));
       if (!splitWith.length) {
         showToast('請至少勾選一位分攤成員', 'error');
@@ -4063,6 +4542,14 @@
         payer: normalizeEmail(document.getElementById('exp-payer').value),
         splitWith
       };
+
+      const finalImages = expDraftImages.map(img => ({ id: img.id, name: img.name }));
+      if (finalImages.length) meta.images = finalImages;
+
+      const removedIds = expRemovedImageIds.slice();
+      expDraftImages = [];
+      expRemovedImageIds = [];
+
       const itemObj = {
         id: existingId || generateId('exp'),
         trip_id: currentTrip.id,
@@ -4081,6 +4568,7 @@
 
       try {
         await callApi({ action: 'saveItem', item: itemObj });
+        cleanupRemovedDriveImages(removedIds, currentTrip.id);
         showToast(existingId ? '已更新花費' : '已新增一筆花費', 'success');
       } catch (err) {
         showToast('儲存花費失敗：' + err.message, 'error');
@@ -4090,6 +4578,12 @@
 
     async function deleteExpense(expId, btnEl) {
       if (!confirmActionButton(btnEl, '確認刪除')) return;
+      const target = allItemsCache.find(i => String(i.id) === String(expId));
+      const candidateImageIds = target
+        ? sanitizeImageList(parseItemMeta(target.notes).meta.images).map(img => img.id)
+        : [];
+      const tripIdForCleanup = (target && target.trip_id) || (currentTrip && currentTrip.id);
+
       allItemsCache = allItemsCache.filter(i => String(i.id) !== String(expId));
       saveLocalCache();
       renderTabs();
@@ -4097,6 +4591,7 @@
 
       try {
         await callApi({ action: 'deleteItem', itemId: expId });
+        cleanupRemovedDriveImages(candidateImageIds, tripIdForCleanup);
         showToast('已刪除該筆花費', 'success');
       } catch (err) {
         showToast('刪除失敗：' + err.message, 'error');
@@ -4752,13 +5247,22 @@
     }
 
     // =========================================================================
-    // 15. 應用程式初始化
+    // 15. 應用程式初始化與鍵盤快速鍵
     // =========================================================================
     function initApp() {
       document.getElementById('app-version-badge').textContent = APP_VERSION;
       document.getElementById('app-version-footer').textContent = APP_VERSION;
       updateConnectionBadge();
       loadFxRates();
+
+      // 燈箱鍵盤控制（Esc 關閉、左右鍵切換圖片）
+      window.addEventListener('keydown', (ev) => {
+        const lb = document.getElementById('image-lightbox-modal');
+        if (!lb || lb.classList.contains('hidden')) return;
+        if (ev.key === 'Escape') closeImageLightbox();
+        else if (ev.key === 'ArrowLeft') stepImageLightbox(-1);
+        else if (ev.key === 'ArrowRight') stepImageLightbox(1);
+      });
 
       // 還原已登入 Session Token、停留在重整前的旅程與分頁，並立即自動向試算表同步最新資料
       const savedSession = safeGetStorage('tripsync_session');
@@ -4783,7 +5287,6 @@
             syncFromCloud({ isAuto: true });
             return;
           } else {
-            // 自動清除舊版存有明文 PIN 的 Session，請使用者以新版 Token 機制重新登入
             safeRemoveStorage('tripsync_session');
           }
         } catch (e) {
