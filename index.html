@@ -58,6 +58,12 @@
     .animate-tab-in {
       animation: tabPanelIn 0.2s ease-out both;
     }
+    /* 離線唯讀模式：淡化寫入／編輯類按鈕，清楚區分可檢視與不可編輯操作 */
+    body.is-offline-readonly .write-action-btn {
+      opacity: 0.45 !important;
+      filter: grayscale(0.45);
+      cursor: not-allowed !important;
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col selection:bg-blue-100 selection:text-blue-800">
@@ -73,7 +79,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="font-bold text-slate-900 text-base leading-tight">TripSync</h1>
-            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v2.13.1</span>
+            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v2.13.3</span>
           </div>
           <p id="mode-badge" class="text-[11px] font-medium text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded inline-block truncate max-w-[170px] sm:max-w-none">尚未連線後端</p>
         </div>
@@ -83,7 +89,7 @@
       <div id="user-menu" class="hidden flex items-center gap-1.5 sm:gap-2 shrink-0">
         <!-- 管理員專屬：帳號管理按鈕 -->
         <button type="button" id="admin-users-btn" onclick="openUsersModal()"
-          class="hidden relative inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition">
+          class="write-action-btn hidden relative inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition">
           <i class="fa-solid fa-users-gear"></i>
           <span class="hidden sm:inline">帳號管理</span>
           <span id="pending-users-badge" class="hidden -top-1 -right-1 absolute min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center shadow-sm">0</span>
@@ -96,9 +102,28 @@
         </div>
 
         <!-- 登出 -->
-        <button type="button" onclick="logout()" title="登出"
+        <button type="button" onclick="logout(this)" title="登出"
           class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-red-50 text-slate-500 hover:text-red-600 flex items-center justify-center transition">
           <i class="fa-solid fa-right-from-bracket text-sm"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- 離線狀態與唯讀保護橫幅 -->
+    <div id="offline-banner" class="hidden border-t border-amber-200/90 bg-amber-50/95 text-amber-900">
+      <div class="w-full max-w-3xl mx-auto px-4 py-2 flex items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2 min-w-0 text-xs">
+          <span class="w-6 h-6 rounded-lg bg-amber-200/80 text-amber-800 flex items-center justify-center shrink-0">
+            <i class="fa-solid fa-lock text-[11px]"></i>
+          </span>
+          <p id="offline-banner-text" class="font-bold leading-snug break-words">
+            離線唯讀模式：僅供檢視已快取行程，暫停新增、編輯與刪除。
+          </p>
+        </div>
+        <button type="button" id="offline-retry-btn" onclick="retryCloudConnection()"
+          class="shrink-0 px-2.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold shadow-2xs transition flex items-center gap-1">
+          <i class="fa-solid fa-arrows-rotate text-[10px]"></i>
+          <span>重新連線</span>
         </button>
       </div>
     </div>
@@ -206,7 +231,7 @@
             <span>同步</span>
           </button>
           <button type="button" id="create-trip-btn" onclick="openTripModal()"
-            class="hidden px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-1.5">
+            class="write-action-btn hidden px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-1.5">
             <i class="fa-solid fa-plus"></i>
             <span>新增行程</span>
           </button>
@@ -248,7 +273,7 @@
               <i class="fa-solid fa-arrows-rotate text-xs"></i>
             </button>
             <button type="button" id="trip-settings-btn" onclick="openTripModal(currentTrip.id)" title="行程權限與設定"
-              class="hidden px-2.5 sm:px-3 py-2 rounded-xl bg-white/90 hover:bg-white border border-blue-200/70 text-slate-700 hover:text-blue-600 text-xs font-semibold shadow-2xs transition flex items-center gap-1.5">
+              class="write-action-btn hidden px-2.5 sm:px-3 py-2 rounded-xl bg-white/90 hover:bg-white border border-blue-200/70 text-slate-700 hover:text-blue-600 text-xs font-semibold shadow-2xs transition flex items-center gap-1.5">
               <i class="fa-solid fa-sliders"></i>
               <span class="hidden sm:inline">設定</span>
             </button>
@@ -288,7 +313,7 @@
               <h3 id="active-tab-title" class="text-sm sm:text-base font-extrabold text-slate-900 truncate">Day 1</h3>
             </div>
             <button type="button" id="primary-add-btn" onclick="handlePrimaryAdd()"
-              class="shrink-0 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-1.5">
+              class="write-action-btn shrink-0 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-1.5">
               <i class="fa-solid fa-plus text-xs"></i>
               <span id="primary-add-label">新增景點</span>
             </button>
@@ -1108,14 +1133,14 @@
 
   <!-- 頁尾版本號 -->
   <footer class="w-full max-w-3xl mx-auto px-4 py-6 text-center text-xs text-slate-400">
-    TripSync · 版本 <span id="app-version-footer">v2.13.1</span>
+    TripSync · 版本 <span id="app-version-footer">v2.13.3</span>
   </footer>
 
   <script>
     // =========================================================================
     // 1. 全域狀態、常數與安全儲存工具
     // =========================================================================
-    const APP_VERSION = 'v2.13.2';
+    const APP_VERSION = 'v2.13.3';
 
     // Google Apps Script Web App 後端網址
     const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxh7tdNT3UNQAb5u_iE6Qo65mKO6pi93mEcmfRJz2ZIiEJbh1m-Iz7UyCmv10HxZqg/exec';
@@ -1141,6 +1166,16 @@
     // 行程總覽（虛擬頁籤 activeTab = -4）狀態
     let overviewFilterMode = 'all';
     let overviewCollapsedDays = new Set();
+
+    // 離線狀態與唯讀保護狀態
+    const AUTO_RECONNECT_COOLDOWN_MS = 15000; // 自動重連冷卻時間（15 秒），避免地鐵／電梯訊號反覆切換造成重複請求
+    let isBrowserOnline = (typeof navigator === 'undefined' || navigator.onLine !== false);
+    let isCloudDisconnected = false;
+    let cloudOfflineReason = '';
+    let lastReadOnlyState = false;
+    let lastAutoReconnectAt = 0;
+    let autoReconnectTimer = null;
+    let isSyncingCloud = false;
 
     // Google 雲端硬碟圖片上傳與燈箱狀態
     const MAX_ITEM_IMAGES = 4;
@@ -1623,6 +1658,10 @@
 
     async function handleModalImageSelect(inputEl, mode) {
       if (!currentTrip || !inputEl || !inputEl.files || !inputEl.files.length) return;
+      if (!requireOnline('上傳圖片')) {
+        inputEl.value = '';
+        return;
+      }
       const isExp = mode === 'expense';
       const list = isExp ? expDraftImages : itemDraftImages;
       const remaining = MAX_ITEM_IMAGES - list.length;
@@ -1809,19 +1848,182 @@
     // =========================================================================
     // 2. API 通訊、Session Token 驗證與離線快取管理
     // =========================================================================
+    function isReadOnlyOffline() {
+      return !API_URL || !isBrowserOnline || isCloudDisconnected;
+    }
+
+    function requireOnline(actionLabel = '執行此操作') {
+      if (!isReadOnlyOffline()) return true;
+      showToast(`目前為離線唯讀模式，恢復雲端連線後才能${actionLabel}`, 'error');
+      return false;
+    }
+
+    function setCloudConnectionState(connected, reason = '') {
+      const wasOffline = isReadOnlyOffline();
+      isCloudDisconnected = !connected;
+      cloudOfflineReason = connected ? '' : String(reason || '').trim();
+      updateOfflineReadOnlyUI(true);
+      return { recovered: wasOffline && !isReadOnlyOffline() };
+    }
+
+    function updateOfflineReadOnlyUI(rerenderIfChanged = false) {
+      const readOnly = isReadOnlyOffline();
+      const changed = readOnly !== lastReadOnlyState;
+      lastReadOnlyState = readOnly;
+
+      document.body.classList.toggle('is-offline-readonly', readOnly);
+      updateConnectionBadge();
+
+      const banner = document.getElementById('offline-banner');
+      const textEl = document.getElementById('offline-banner-text');
+      if (banner && textEl) {
+        if (API_URL && readOnly) {
+          banner.classList.remove('hidden');
+          if (isBrowserOnline && autoReconnectTimer) {
+            textEl.textContent = '已偵測到網路恢復，稍候將自動重新同步雲端資料（亦可點擊右側立即重連）。';
+          } else {
+            const cause = !isBrowserOnline
+              ? '目前無網路訊號'
+              : (cloudOfflineReason || '暫時無法連線至雲端試算表');
+            textEl.textContent = currentUser
+              ? `離線唯讀模式（${cause}）：僅供檢視已快取行程，暫停新增、編輯與刪除。`
+              : `離線模式（${cause}）：請恢復網路連線後再進行登入或註冊。`;
+          }
+        } else {
+          banner.classList.add('hidden');
+        }
+      }
+
+      if (rerenderIfChanged && changed && currentUser && currentTrip) {
+        renderActivePanel();
+      }
+    }
+
+    function clearPendingAutoReconnect() {
+      if (autoReconnectTimer) {
+        clearTimeout(autoReconnectTimer);
+        autoReconnectTimer = null;
+      }
+    }
+
+    // 帶 15 秒冷卻機制的自動重連同步（若仍在冷卻期內則排程於冷卻結束後執行一次）
+    function triggerAutoReconnectSync() {
+      if (!currentUser || !API_URL || !isBrowserOnline) return;
+      const elapsed = Date.now() - lastAutoReconnectAt;
+      if (elapsed >= AUTO_RECONNECT_COOLDOWN_MS) {
+        clearPendingAutoReconnect();
+        lastAutoReconnectAt = Date.now();
+        syncFromCloud({ isAuto: true });
+        return;
+      }
+
+      if (!autoReconnectTimer) {
+        const waitMs = Math.max(500, AUTO_RECONNECT_COOLDOWN_MS - elapsed);
+        autoReconnectTimer = setTimeout(() => {
+          autoReconnectTimer = null;
+          if (isBrowserOnline && currentUser && API_URL) {
+            lastAutoReconnectAt = Date.now();
+            syncFromCloud({ isAuto: true });
+          }
+        }, waitMs);
+        updateOfflineReadOnlyUI(false);
+      }
+    }
+
+    async function retryCloudConnection() {
+      const btn = document.getElementById('offline-retry-btn');
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        isBrowserOnline = false;
+        clearPendingAutoReconnect();
+        updateOfflineReadOnlyUI(false);
+        showToast('裝置目前仍無網路訊號，請檢查 Wi-Fi 或行動網路', 'error');
+        return;
+      }
+
+      isBrowserOnline = true;
+      clearPendingAutoReconnect();
+      lastAutoReconnectAt = Date.now();
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-[10px]"></i><span>連線中</span>';
+      }
+
+      try {
+        if (currentUser) {
+          await syncFromCloud(false);
+        } else {
+          // 尚未登入時測試是否可重新連上 GAS 後端
+          const resp = await fetch(API_URL, { method: 'GET' });
+          if (resp.ok) {
+            setCloudConnectionState(true);
+            showToast('已恢復與雲端後端的連線', 'success');
+          } else {
+            throw new Error(`HTTP ${resp.status}`);
+          }
+        }
+      } catch (err) {
+        setCloudConnectionState(false, '仍無法連線至雲端試算表');
+        if (!currentUser) showToast('連線失敗，請稍後再試', 'error');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fa-solid fa-arrows-rotate text-[10px]"></i><span>重新連線</span>';
+        }
+      }
+    }
+
     async function callApi(payload) {
       if (!API_URL) throw new Error('尚未設定後端試算表連線網址');
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        isBrowserOnline = false;
+        updateOfflineReadOnlyUI(true);
+        throw new Error('目前無網路連線（離線唯讀模式）');
+      }
+
       const body = Object.assign({}, payload);
       if (currentUser && currentUser.token && !body.token) {
         body.token = currentUser.token;
       }
-      const resp = await fetch(API_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(body)
-      });
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      const json = await resp.json();
+
+      const timeoutMs = body.action === 'uploadImage' ? 45000 : 20000;
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+
+      let resp;
+      try {
+        resp = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(body),
+          signal: controller ? controller.signal : undefined
+        });
+      } catch (netErr) {
+        if (timer) clearTimeout(timer);
+        const isTimeout = netErr && netErr.name === 'AbortError';
+        setCloudConnectionState(false, isTimeout ? '雲端回應逾時' : '無法連線至試算表後端');
+        throw new Error(isTimeout ? '連線試算表逾時，已切換為離線唯讀模式' : '無法連線至雲端試算表，已切換為離線唯讀模式');
+      }
+      if (timer) clearTimeout(timer);
+
+      if (!resp.ok) {
+        if (resp.status >= 500 || resp.status === 404) {
+          setCloudConnectionState(false, `後端暫時無法服務 (HTTP ${resp.status})`);
+        }
+        throw new Error(`HTTP ${resp.status}`);
+      }
+
+      let json;
+      try {
+        json = await resp.json();
+      } catch (parseErr) {
+        setCloudConnectionState(false, '後端回應異常');
+        throw new Error('試算表後端回應格式異常，已切換為離線唯讀模式');
+      }
+
+      // 只要成功取得後端 JSON 回應，代表與試算表連線正常
+      isBrowserOnline = true;
+      setCloudConnectionState(true);
+
       if (!json || !json.ok) {
         if (json && json.code === 'AUTH_EXPIRED' && currentUser) {
           currentUser = null;
@@ -1873,14 +2075,18 @@
     function updateConnectionBadge() {
       const badge = document.getElementById('mode-badge');
       const warn = document.getElementById('no-api-warning');
-      if (API_URL) {
-        badge.textContent = '雲端試算表已連線';
-        badge.className = 'text-[11px] font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded inline-block truncate max-w-[170px] sm:max-w-none';
-        if (warn) warn.classList.add('hidden');
-      } else {
+      if (!API_URL) {
         badge.textContent = '尚未連線後端';
         badge.className = 'text-[11px] font-medium text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded inline-block truncate max-w-[170px] sm:max-w-none';
         if (warn) warn.classList.remove('hidden');
+      } else if (isReadOnlyOffline()) {
+        badge.textContent = '離線唯讀模式';
+        badge.className = 'text-[11px] font-bold text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded inline-block truncate max-w-[170px] sm:max-w-none';
+        if (warn) warn.classList.add('hidden');
+      } else {
+        badge.textContent = '雲端試算表已連線';
+        badge.className = 'text-[11px] font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded inline-block truncate max-w-[170px] sm:max-w-none';
+        if (warn) warn.classList.add('hidden');
       }
     }
 
@@ -2009,9 +2215,14 @@
       }
     }
 
-    function logout() {
+    function logout(btnEl) {
+      if (isReadOnlyOffline() && btnEl && !confirmActionButton(btnEl, '確認離線登出')) {
+        showToast('離線狀態登出將清除快取且暫時無法重新登入，再按一次確認', 'error');
+        return;
+      }
+      clearPendingAutoReconnect();
       const token = currentUser && currentUser.token;
-      if (token && API_URL) {
+      if (token && API_URL && !isReadOnlyOffline()) {
         fetch(API_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -2025,12 +2236,23 @@
       allUsersCache = [];
       safeRemoveStorage('tripsync_session');
       showLoginView();
+      updateOfflineReadOnlyUI(false);
       showToast('已安全登出', 'info');
     }
 
     async function syncFromCloud(opts = false) {
-      if (!currentUser || !API_URL) return;
+      if (!currentUser || !API_URL || isSyncingCloud) return;
       const isSilent = opts === true || (opts && typeof opts === 'object' && opts.isAuto);
+      const wasOffline = isReadOnlyOffline();
+
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        isBrowserOnline = false;
+        updateOfflineReadOnlyUI(true);
+        if (!isSilent) showToast('目前無網路連線，維持離線唯讀模式', 'error');
+        return;
+      }
+
+      isSyncingCloud = true;
       const btns = [document.getElementById('dash-sync-btn'), document.getElementById('trip-sync-btn')].filter(Boolean);
       btns.forEach(b => {
         const icon = b.querySelector('i');
@@ -2055,6 +2277,7 @@
           pendingRestoreView = null;
           if (restored) {
             openTrip(restored.id, restoreTab);
+            if (wasOffline) showToast('已恢復連線並同步最新雲端資料', 'success');
             return;
           }
         }
@@ -2072,10 +2295,12 @@
         } else {
           renderDashboard();
         }
-        if (!isSilent) showToast('已同步最新雲端行程資料', 'success');
+        if (wasOffline) showToast('已恢復連線並同步最新雲端資料', 'success');
+        else if (!isSilent) showToast('已同步最新雲端行程資料', 'success');
       } catch (err) {
         if (!isSilent) showToast('同步失敗：' + err.message, 'error');
       } finally {
+        isSyncingCloud = false;
         btns.forEach(b => {
           const icon = b.querySelector('i');
           if (icon) icon.classList.remove('fa-spin');
@@ -2201,6 +2426,7 @@
         showToast('僅限管理員可新增或修改行程設定', 'error');
         return;
       }
+      if (!requireOnline(tripId ? '修改行程設定' : '新增行程')) return;
       const trip = tripId ? tripsCache.find(t => String(t.id) === String(tripId)) : null;
       document.getElementById('trip-modal-title').textContent = trip ? '行程權限與設定' : '新增行程';
       document.getElementById('trip-id').value = trip ? trip.id : '';
@@ -2281,6 +2507,7 @@
     }
 
     async function testTripLinePush() {
+      if (!requireOnline('發送測試推播')) return;
       const tripId = document.getElementById('trip-id').value.trim();
       if (!tripId) return;
       const btn = document.getElementById('trip-line-test-btn');
@@ -2307,6 +2534,7 @@
     async function saveTrip(e) {
       e.preventDefault();
       if (!isAdmin()) return;
+      if (!requireOnline('儲存行程設定')) return;
 
       const existingId = document.getElementById('trip-id').value.trim();
       const startDate = formatDate(document.getElementById('trip-start-input').value);
@@ -2356,6 +2584,7 @@
     }
 
     async function deleteCurrentTrip() {
+      if (!requireOnline('刪除行程')) return;
       const btn = document.getElementById('delete-trip-btn');
       const tripId = document.getElementById('trip-id').value.trim();
       if (!tripId || !confirmActionButton(btn, '再按一次確認刪除')) return;
@@ -2589,7 +2818,7 @@
         icon.className = 'fa-regular fa-calendar-days text-xs';
         const dStr = formatShortDateWithWeekday(addDaysToIso(currentTrip.start_date, activeTab - 1));
         title.textContent = `Day ${activeTab}${dStr ? ' · ' + dStr : ''}`;
-        addBtn.className = 'shrink-0 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-1.5';
+        addBtn.className = 'write-action-btn shrink-0 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-1.5';
         addLabel.textContent = '新增景點';
         renderDayTimeline(activeTab);
       } else if (activeTab === 0) {
@@ -2598,7 +2827,7 @@
         iconWrap.className = 'w-8 h-8 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0 transition-colors';
         icon.className = 'fa-solid fa-bookmark text-xs';
         title.textContent = '備選口袋清單';
-        addBtn.className = 'shrink-0 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-1.5';
+        addBtn.className = 'write-action-btn shrink-0 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-1.5';
         addLabel.textContent = '新增備選';
         renderBacklogView();
       } else if (activeTab === -1) {
@@ -2607,7 +2836,7 @@
         iconWrap.className = 'w-8 h-8 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0 transition-colors';
         icon.className = 'fa-solid fa-circle-info text-xs';
         title.textContent = '重要資訊（航班 / 住宿 / 票券）';
-        addBtn.className = 'shrink-0 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-1.5';
+        addBtn.className = 'write-action-btn shrink-0 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-1.5';
         addLabel.textContent = '新增資訊';
         renderInfoView();
       } else if (activeTab === -2) {
@@ -2616,7 +2845,7 @@
         iconWrap.className = 'w-8 h-8 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0 transition-colors';
         icon.className = 'fa-solid fa-receipt text-xs';
         title.textContent = '分帳記帳';
-        addBtn.className = 'shrink-0 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-1.5';
+        addBtn.className = 'write-action-btn shrink-0 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-1.5';
         addLabel.textContent = '記一筆';
         renderExpensesView();
       } else if (activeTab === -3) {
@@ -2633,6 +2862,15 @@
     // =========================================================================
     // 5.5 行程總覽 (虛擬頁籤 activeTab = -4)
     // =========================================================================
+    function handleOverviewItemClick(itemId, dayNum) {
+      if (isReadOnlyOffline()) {
+        switchTab(dayNum);
+        showToast(`離線唯讀模式：已切換至 Day ${dayNum} 檢視明細`, 'info');
+        return;
+      }
+      openItemModal(itemId);
+    }
+
     function isKeyOverviewItem(item) {
       if (!item) return false;
       const { meta } = parseItemMeta(item.notes);
@@ -2865,7 +3103,7 @@
               <div class="border-t border-amber-100 bg-amber-50/35 px-3.5 py-2.5 flex items-center justify-between gap-2">
                 <span class="text-xs text-amber-800/80 font-medium">尚無安排景點</span>
                 <button type="button" onclick="openItemModal(null, ${d})"
-                  class="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-50 border border-amber-200/90 text-amber-800 text-[11px] font-bold transition shrink-0">
+                  class="write-action-btn px-2.5 py-1 rounded-lg bg-white hover:bg-amber-50 border border-amber-200/90 text-amber-800 text-[11px] font-bold transition shrink-0">
                   <i class="fa-solid fa-plus mr-0.5 text-[10px]"></i>新增景點
                 </button>
               </div>`;
@@ -2884,7 +3122,7 @@
               const showRouteSub = style.isFlight && routeShort && !String(item.title || '').includes('→') && !String(item.title || '').includes('➔');
               const iid = escapeJsStr(item.id);
               return `
-                <button type="button" onclick="openItemModal('${iid}')"
+                <button type="button" onclick="handleOverviewItemClick('${iid}', ${d})"
                   class="w-full text-left px-3.5 py-2.5 hover:bg-cyan-50/45 transition flex items-center gap-2 group">
                   <span class="w-11 shrink-0 text-xs font-extrabold ${t ? 'text-blue-700 font-mono' : 'text-slate-400 font-semibold text-[11px]'}">${t ? escapeHtml(t) : '彈性'}</span>
                   <span class="w-5 h-5 rounded-md border flex items-center justify-center shrink-0 text-[10px] ${style.colorCls}">
@@ -2961,7 +3199,7 @@
       const toolsHtml = `
         <div class="flex flex-wrap items-center justify-between gap-2 bg-white rounded-2xl p-2.5 border border-slate-200/80">
           <button type="button" onclick="openBacklogPicker(${dayNum})"
-            class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200/80 text-amber-800 text-xs font-bold transition flex items-center gap-1.5">
+            class="write-action-btn px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200/80 text-amber-800 text-xs font-bold transition flex items-center gap-1.5">
             <i class="fa-solid fa-bookmark text-amber-500"></i>
             <span>從備選清單加入</span>
             ${backlogCount > 0 ? `<span class="px-1.5 py-0.2 rounded-full bg-amber-200/80 text-amber-900 text-[10px]">${backlogCount}</span>` : ''}
@@ -3048,11 +3286,11 @@
                     <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
                   </a>` : ''}
                 <button type="button" onclick="openItemModal('${iid}')" title="編輯"
-                  class="w-8 h-8 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 flex items-center justify-center transition">
+                  class="write-action-btn w-8 h-8 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 flex items-center justify-center transition">
                   <i class="fa-solid fa-pen text-xs"></i>
                 </button>
                 <button type="button" onclick="deleteItem('${iid}', this)" title="刪除"
-                  class="w-8 h-8 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center transition">
+                  class="write-action-btn w-8 h-8 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center transition">
                   <i class="fa-solid fa-trash-can text-xs"></i>
                 </button>
               </div>
@@ -3077,6 +3315,7 @@
 
     function openItemModal(itemId = null, defaultDay = null) {
       if (!currentTrip) return;
+      if (!requireOnline(itemId ? '編輯項目' : '新增項目')) return;
       const item = itemId ? allItemsCache.find(i => String(i.id) === String(itemId)) : null;
       const daySel = document.getElementById('item-day');
       const totalDays = getTripDays(currentTrip);
@@ -3456,6 +3695,7 @@
     async function saveItem(e) {
       e.preventDefault();
       if (!currentTrip) return;
+      if (!requireOnline('儲存變更')) return;
       if (itemUploadingCount > 0) {
         showToast('圖片尚在上傳中，請稍候片刻', 'info');
         return;
@@ -3619,6 +3859,7 @@
     }
 
     async function deleteItem(itemId, btnEl) {
+      if (!requireOnline('刪除項目')) return;
       if (!confirmActionButton(btnEl, '確認刪除')) return;
       const target = allItemsCache.find(i => String(i.id) === String(itemId));
       const syncedChildren = (target && Number(target.day) === -1)
@@ -3779,11 +4020,11 @@
                       <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
                     </a>` : ''}
                   <button type="button" onclick="openItemModal('${iid}')" title="編輯"
-                    class="w-8 h-8 rounded-lg text-slate-400 hover:text-amber-600 hover:bg-amber-50 flex items-center justify-center transition">
+                    class="write-action-btn w-8 h-8 rounded-lg text-slate-400 hover:text-amber-600 hover:bg-amber-50 flex items-center justify-center transition">
                     <i class="fa-solid fa-pen text-xs"></i>
                   </button>
                   <button type="button" onclick="deleteItem('${iid}', this)" title="刪除"
-                    class="w-8 h-8 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center transition">
+                    class="write-action-btn w-8 h-8 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center transition">
                     <i class="fa-solid fa-trash-can text-xs"></i>
                   </button>
                 </div>
@@ -3812,6 +4053,7 @@
     let bpTargetDayNum = 1;
 
     function openBacklogPicker(dayNum) {
+      if (!requireOnline('從備選清單加入行程')) return;
       bpTargetDayNum = Number(dayNum) || 1;
       bpFilterCat = '全部';
       const bpBar = document.getElementById('bp-cat-bar');
@@ -3912,6 +4154,7 @@
     }
 
     async function addBacklogToDay(itemId) {
+      if (!requireOnline('加入景點至行程')) return;
       const src = allItemsCache.find(i => String(i.id) === String(itemId));
       if (!src) return;
       const keepCopy = document.getElementById('bp-keep-copy').checked;
@@ -4041,11 +4284,11 @@
                       <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
                     </a>` : ''}
                   <button type="button" onclick="openItemModal('${iid}')" title="編輯"
-                    class="w-8 h-8 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 flex items-center justify-center transition">
+                    class="write-action-btn w-8 h-8 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 flex items-center justify-center transition">
                     <i class="fa-solid fa-pen text-xs"></i>
                   </button>
                   <button type="button" onclick="deleteItem('${iid}', this)" title="刪除"
-                    class="w-8 h-8 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center transition">
+                    class="write-action-btn w-8 h-8 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center transition">
                     <i class="fa-solid fa-trash-can text-xs"></i>
                   </button>
                 </div>
@@ -4172,6 +4415,7 @@
 
     function openTripFxModal() {
       if (!currentTrip) return;
+      if (!requireOnline('修改分帳匯率')) return;
       const data = getTripFxData(currentTrip);
       const baseDate = formatDate(currentTrip.start_date) || '--';
       document.getElementById('trip-fx-subtitle').textContent = `旅程第一天：${baseDate}（統一折合台幣 TWD 結算）`;
@@ -4293,6 +4537,7 @@
     async function saveTripFxModal(e) {
       e.preventDefault();
       if (!currentTrip) return;
+      if (!requireOnline('儲存分帳匯率')) return;
       const prevData = getTripFxData(currentTrip);
       const editedRates = collectTripFxModalRates();
       const mergedRates = Object.assign({}, prevData.rates, editedRates, { TWD: 1 });
@@ -4405,7 +4650,7 @@
               ${ratePills || '<span class="px-2.5 py-1 rounded-xl bg-white/15 text-white text-xs font-bold">1 TWD = 1 TWD</span>'}
             </div>
             <button type="button" onclick="openTripFxModal()"
-              class="px-3 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-white text-xs font-bold transition flex items-center gap-1.5 shrink-0">
+              class="write-action-btn px-3 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-white text-xs font-bold transition flex items-center gap-1.5 shrink-0">
               <i class="fa-solid fa-pen text-[10px]"></i>
               <span>修改匯率</span>
             </button>
@@ -4502,11 +4747,11 @@
                 ${cur !== 'TWD' ? `<div class="text-[11px] font-semibold text-slate-400">${escapeHtml(cur)} ${amt.toLocaleString()}</div>` : ''}
                 <div class="flex items-center justify-end gap-1 pt-1">
                   <button type="button" onclick="openExpenseModal('${iid}')" title="編輯"
-                    class="w-7 h-7 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 flex items-center justify-center transition">
+                    class="write-action-btn w-7 h-7 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 flex items-center justify-center transition">
                     <i class="fa-solid fa-pen text-[11px]"></i>
                   </button>
                   <button type="button" onclick="deleteExpense('${iid}', this)" title="刪除"
-                    class="w-7 h-7 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center transition">
+                    class="write-action-btn w-7 h-7 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center transition">
                     <i class="fa-solid fa-trash-can text-[11px]"></i>
                   </button>
                 </div>
@@ -4521,6 +4766,7 @@
 
     function openExpenseModal(expId = null) {
       if (!currentTrip) return;
+      if (!requireOnline(expId ? '編輯花費' : '新增花費')) return;
       const exp = expId ? allItemsCache.find(i => String(i.id) === String(expId)) : null;
       const { meta, text } = exp ? parseItemMeta(exp.notes) : { meta: {}, text: '' };
       const members = getTripMemberEmails(currentTrip);
@@ -4566,6 +4812,7 @@
     async function saveExpense(e) {
       e.preventDefault();
       if (!currentTrip) return;
+      if (!requireOnline('儲存花費')) return;
       if (expUploadingCount > 0) {
         showToast('收據圖片尚在上傳中，請稍候片刻', 'info');
         return;
@@ -4624,6 +4871,7 @@
     }
 
     async function deleteExpense(expId, btnEl) {
+      if (!requireOnline('刪除花費')) return;
       if (!confirmActionButton(btnEl, '確認刪除')) return;
       const target = allItemsCache.find(i => String(i.id) === String(expId));
       const candidateImageIds = target
@@ -4741,8 +4989,14 @@
       const doneCount = items.filter(i => parseItemMeta(i.notes).meta.done).length;
       const pct = items.length ? Math.round((doneCount / items.length) * 100) : 0;
       const hasLineBound = Boolean(String(currentTrip.line_group_id || '').trim());
+      const offline = isReadOnlyOffline();
 
-      const addBarHtml = `
+      const addBarHtml = offline
+        ? `<div class="bg-amber-50/80 rounded-2xl px-4 py-3 border border-amber-200/80 text-xs font-semibold text-amber-800 flex items-center gap-2">
+             <i class="fa-solid fa-lock text-amber-600 shrink-0"></i>
+             <span>目前為離線唯讀模式，恢復雲端連線後即可新增、勾選或修改行前清單。</span>
+           </div>`
+        : `
         <form onsubmit="addChecklistItem(event)" class="bg-white rounded-2xl p-3.5 border border-rose-200/80 shadow-2xs space-y-2.5">
           <div class="flex items-center gap-2">
             <input type="text" id="quick-pack-input" required placeholder="新增行前待辦或必帶物品（例如：護照、網卡、換日幣）..."
@@ -4825,8 +5079,8 @@
         return `
           <div class="bg-white rounded-2xl px-4 py-3 border border-slate-200/80 flex items-center justify-between gap-3 transition ${done ? 'opacity-65 bg-slate-50' : ''}">
             <div class="flex items-start gap-3 flex-1 min-w-0">
-              <input type="checkbox" ${done ? 'checked' : ''} onchange="toggleChecklistItem('${iid}')"
-                class="mt-0.5 w-4 h-4 accent-rose-600 rounded shrink-0 cursor-pointer">
+              <input type="checkbox" ${done ? 'checked' : ''} onchange="toggleChecklistItem('${iid}', this)"
+                class="write-action-btn mt-0.5 w-4 h-4 accent-rose-600 rounded shrink-0 cursor-pointer">
               <div class="min-w-0 flex-1">
                 <div onclick="toggleChecklistItem('${iid}')" class="text-sm font-semibold break-words cursor-pointer select-none ${done ? 'line-through text-slate-400' : 'text-slate-800'}">${escapeHtml(item.title)}</div>
                 ${remindBadgeHtml}
@@ -4834,11 +5088,11 @@
             </div>
             <div class="flex items-center gap-0.5 shrink-0">
               <button type="button" onclick="openChecklistEditModal('${iid}')" title="${rDate ? '編輯與提醒設定' : '設定提醒時間'}"
-                class="w-8 h-8 rounded-lg ${rDate ? 'text-rose-500 hover:bg-rose-50' : 'text-slate-400 hover:text-rose-600 hover:bg-rose-50'} flex items-center justify-center transition">
+                class="write-action-btn w-8 h-8 rounded-lg ${rDate ? 'text-rose-500 hover:bg-rose-50' : 'text-slate-400 hover:text-rose-600 hover:bg-rose-50'} flex items-center justify-center transition">
                 <i class="fa-${rDate ? 'solid' : 'regular'} fa-bell text-xs"></i>
               </button>
               <button type="button" onclick="deleteChecklistItem('${iid}', this)" title="刪除"
-                class="w-8 h-8 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center transition">
+                class="write-action-btn w-8 h-8 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center transition">
                 <i class="fa-solid fa-trash-can text-xs"></i>
               </button>
             </div>
@@ -4854,6 +5108,7 @@
     async function addChecklistItem(e) {
       e.preventDefault();
       if (!currentTrip) return;
+      if (!requireOnline('新增行前準備項目')) return;
       const input = document.getElementById('quick-pack-input');
       const title = String(input.value || '').trim();
       if (!title) return;
@@ -4895,6 +5150,7 @@
     }
 
     function openChecklistEditModal(itemId) {
+      if (!requireOnline('編輯行前準備與提醒')) return;
       const item = allItemsCache.find(i => String(i.id) === String(itemId));
       if (!item) return;
       const { meta } = parseItemMeta(item.notes);
@@ -4910,6 +5166,7 @@
 
     async function saveChecklistEdit(e) {
       e.preventDefault();
+      if (!requireOnline('儲存行前準備變更')) return;
       const itemId = document.getElementById('pack-edit-id').value;
       const item = allItemsCache.find(i => String(i.id) === String(itemId));
       if (!item) return;
@@ -4955,7 +5212,11 @@
       }
     }
 
-    async function toggleChecklistItem(itemId) {
+    async function toggleChecklistItem(itemId, checkboxEl) {
+      if (!requireOnline('勾選行前清單')) {
+        if (checkboxEl) checkboxEl.checked = !checkboxEl.checked;
+        return;
+      }
       const item = allItemsCache.find(i => String(i.id) === String(itemId));
       if (!item) return;
       const { meta, text } = parseItemMeta(item.notes);
@@ -4975,6 +5236,7 @@
     }
 
     async function deleteChecklistItem(itemId, btnEl) {
+      if (!requireOnline('刪除行前準備項目')) return;
       if (!confirmActionButton(btnEl, '確認刪除')) return;
       allItemsCache = allItemsCache.filter(i => String(i.id) !== String(itemId));
       saveLocalCache();
@@ -5067,6 +5329,7 @@
         showToast('僅限管理員存取帳號管理後台', 'error');
         return;
       }
+      if (!requireOnline('管理成員帳號')) return;
       resetAdminUserForm();
       renderUsersModal();
       openModal('users-modal');
@@ -5231,6 +5494,7 @@
     }
 
     async function approvePendingUser(email) {
+      if (!requireOnline('激活成員帳號')) return;
       const u = allUsersCache.find(x => normalizeEmail(x.email) === normalizeEmail(email));
       if (!u) return;
       const updated = Object.assign({}, u, { status: 'active' });
@@ -5244,6 +5508,7 @@
     }
 
     async function unlockAdminUser(email) {
+      if (!requireOnline('解封帳號')) return;
       try {
         await callApi({ action: 'unlockUser', targetEmail: email });
         showToast(`已解除 ${email} 的永久封鎖並歸零錯誤次數`, 'success');
@@ -5256,6 +5521,7 @@
     async function saveAdminUser(e) {
       e.preventDefault();
       if (!isAdmin()) return;
+      if (!requireOnline('儲存帳號設定')) return;
       const pinVal = document.getElementById('au-pin').value.trim();
       if (!editingUserEmail && pinVal.length < 8) {
         showToast('新帳號登入密碼長度至少需 8 碼', 'error');
@@ -5283,6 +5549,7 @@
     }
 
     async function deleteAdminUser(email, btnEl) {
+      if (!requireOnline('刪除帳號')) return;
       if (!confirmActionButton(btnEl, '確認刪除')) return;
       try {
         await callApi({ action: 'deleteUser', targetEmail: email });
@@ -5298,9 +5565,25 @@
     // =========================================================================
     function initApp() {
       document.getElementById('app-version-badge').textContent = APP_VERSION;
-      document.getElementById('app-version-footer').textContent = APP_VERSION;
-      updateConnectionBadge();
-      loadFxRates();
+      // 監聽裝置網路連線狀態：斷線自動切換唯讀模式、恢復連線依 15 秒冷卻機制自動同步雲端資料
+      window.addEventListener('offline', () => {
+        const wasOnline = isBrowserOnline;
+        isBrowserOnline = false;
+        clearPendingAutoReconnect();
+        updateOfflineReadOnlyUI(true);
+        if (wasOnline) {
+          showToast('網路已中斷，已自動切換為「離線唯讀模式」', 'info');
+        }
+      });
+      window.addEventListener('online', () => {
+        isBrowserOnline = true;
+        if (currentUser && API_URL) {
+          triggerAutoReconnectSync();
+        } else {
+          setCloudConnectionState(true);
+          showToast('已恢復網路連線', 'success');
+        }
+      });
 
       // 燈箱鍵盤控制（Esc 關閉、左右鍵切換圖片）
       window.addEventListener('keydown', (ev) => {
@@ -5331,7 +5614,8 @@
             } else {
               enterDashboard();
             }
-            syncFromCloud({ isAuto: true });
+            updateOfflineReadOnlyUI(false);
+            if (isBrowserOnline) syncFromCloud({ isAuto: true });
             return;
           } else {
             safeRemoveStorage('tripsync_session');
@@ -5345,10 +5629,10 @@
     }
 
     window.addEventListener('DOMContentLoaded', initApp);
-    // 支援手機瀏覽器從快取 (bfcache) 返回頁面時自動重新同步
+    // 支援手機瀏覽器從快取 (bfcache) 返回頁面時自動重新同步（共用冷卻機制避免重複請求）
     window.addEventListener('pageshow', (e) => {
-      if (e.persisted && currentUser && API_URL) {
-        syncFromCloud({ isAuto: true });
+      if (e.persisted && currentUser && API_URL && isBrowserOnline) {
+        triggerAutoReconnectSync();
       }
     });
     window.addEventListener('resize', updateDayScrollButtons);
