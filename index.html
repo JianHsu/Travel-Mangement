@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>TripSync — 旅遊行程管理 v2.13.6</title>
+  <title>TripSync — 旅遊行程管理 v2.13.7</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter + Noto Sans TC -->
@@ -78,7 +78,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="font-bold text-slate-900 text-base leading-tight">TripSync</h1>
-            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v2.13.6</span>
+            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v2.13.7</span>
           </div>
           <p id="mode-badge" class="text-[11px] font-medium text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded inline-block truncate max-w-[170px] sm:max-w-none">尚未連線後端</p>
         </div>
@@ -300,6 +300,7 @@
               </span>
               <h3 id="active-tab-title" class="text-sm sm:text-base font-extrabold text-slate-900 truncate">Day 1</h3>
             </div>
+            <button type="button" id="image-size-btn" onclick="toggleCardImageSize()" class="hidden ml-auto shrink-0 px-2.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-xs font-bold transition flex items-center gap-1.5"></button>
             <button type="button" id="primary-add-btn" onclick="handlePrimaryAdd()"
               class="write-action-btn shrink-0 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-1.5">
               <i class="fa-solid fa-plus text-xs"></i>
@@ -1091,7 +1092,7 @@
 
   <!-- 頁尾版本號 -->
   <footer class="w-full max-w-3xl mx-auto px-4 py-6 text-center text-xs text-slate-400">
-    TripSync · 版本 <span id="app-version-footer">v2.13.6</span>
+    TripSync · 版本 <span id="app-version-footer">v2.13.7</span>
   </footer>
 
   <!-- 輕量語法錯誤定位器：協助在 Console 顯示確切來源檔案與行號 -->
@@ -1111,7 +1112,7 @@
     // =========================================================================
     // 1. 全域狀態、常數與安全儲存工具
     // =========================================================================
-    const APP_VERSION = 'v2.13.6';
+    const APP_VERSION = 'v2.13.7';
 
     // Google Apps Script Web App 後端網址
     const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxh7tdNT3UNQAb5u_iE6Qo65mKO6pi93mEcmfRJz2ZIiEJbh1m-Iz7UyCmv10HxZqg/exec';
@@ -1124,6 +1125,9 @@
     let allUsersCache = [];
     let currentTrip = null;
     let activeTab = 1;
+    const IMAGE_SIZE_KEY = 'tripsync_image_size';
+    let cardImageSize = 'small';
+    try { if (localStorage.getItem(IMAGE_SIZE_KEY) === 'large') cardImageSize = 'large'; } catch (e) {}
     let pendingRestoreView = null;
     let editingUserEmail = null;
     let editingItemOrigin = null;
@@ -2199,17 +2203,37 @@
       const imgs = meta && Array.isArray(meta.images) ? meta.images : [];
       if (!imgs.length) return '';
       const iid = escapeJsStr(item.id);
+      const isLarge = cardImageSize === 'large';
+      const px = isLarge ? 1200 : 360;
+      const btnSize = isLarge ? 'block w-full max-w-xl min-h-[5rem]' : 'w-16 h-16 sm:w-20 sm:h-20 shrink-0';
+      const imgSize = isLarge ? 'block w-full h-auto' : 'w-full h-full object-cover';
       const thumbsHtml = imgs.map(function (img, idx) {
         const safeFileId = escapeJsStr(img.id);
-        const thumbUrl = escapeHtml(getDriveThumbUrl(img.id, 360));
+        const thumbUrl = escapeHtml(getDriveThumbUrl(img.id, px));
         const safeName = escapeHtml(img.name || ('圖片 ' + (idx + 1)));
         return '<button type="button" onclick="openItemLightbox(\'' + iid + '\', ' + idx + ')" title="放大檢視 ' + safeName + '" ' +
-          'class="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 hover:ring-2 hover:ring-blue-400 transition shrink-0">' +
+          'class="' + btnSize + ' rounded-xl overflow-hidden border border-slate-200 bg-slate-100 hover:ring-2 hover:ring-blue-400 transition">' +
           '<img src="' + thumbUrl + '" alt="' + safeName + '" loading="lazy" data-fallback-step="0" ' +
-            'onerror="handleDriveImgError(this, \'' + safeFileId + '\', 360)" class="w-full h-full object-cover">' +
+            'onerror="handleDriveImgError(this, \'' + safeFileId + '\', ' + px + ')" class="' + imgSize + '">' +
         '</button>';
       }).join('');
-      return '<div class="mt-2 flex flex-wrap items-center gap-2">' + thumbsHtml + '</div>';
+      return '<div class="mt-2 flex ' + (isLarge ? 'flex-col items-start' : 'flex-wrap items-center') + ' gap-2">' + thumbsHtml + '</div>';
+    }
+
+    function updateImageSizeToggle() {
+      const btn = document.getElementById('image-size-btn');
+      if (!btn) return;
+      // 總覽與行前清單沒有卡片圖片，不顯示切換鈕
+      btn.classList.toggle('hidden', activeTab === -3 || activeTab === -4);
+      const isLarge = cardImageSize === 'large';
+      btn.innerHTML = '<i class="fa-solid ' + (isLarge ? 'fa-compress' : 'fa-expand') + '"></i><span>' + (isLarge ? '小圖' : '大圖') + '</span>';
+      btn.title = isLarge ? '切換為小圖' : '切換為大圖';
+    }
+
+    function toggleCardImageSize() {
+      cardImageSize = cardImageSize === 'large' ? 'small' : 'large';
+      try { localStorage.setItem(IMAGE_SIZE_KEY, cardImageSize); } catch (e) {}
+      renderActivePanel();
     }
 
     function openItemLightbox(itemId, startIdx) {
@@ -3017,6 +3041,7 @@
       const addLabel = document.getElementById('primary-add-label');
 
       addBtn.classList.remove('hidden');
+      updateImageSizeToggle();
 
       if (activeTab === -4) {
         card.className = 'bg-white rounded-3xl border-2 border-cyan-200/90 shadow-sm overflow-hidden transition-colors duration-200';
