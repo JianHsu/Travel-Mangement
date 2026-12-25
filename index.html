@@ -2,8 +2,8 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>TripSync — 旅遊行程管理 v2.13.9</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
+  <title>TripSync — 旅遊行程管理 v2.13.10</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter + Noto Sans TC -->
@@ -67,6 +67,23 @@
     .carousel-track::-webkit-scrollbar { display: none; }
     .carousel-arrow { display: none; }
     @media (hover: hover) and (pointer: fine) { .carousel-arrow { display: flex; } }
+    /* 彈窗：高度跟著實際可視範圍、標題列固定、背景不跟著捲 */
+    html:has([id$="-modal"]:not(.hidden)) { overflow: hidden; }
+    [id$="-modal"]:not(#lightbox-modal) > div {
+      max-height: calc(100vh - 2rem);
+      max-height: calc(100dvh - 2rem);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    [id$="-modal"]:not(#lightbox-modal) > div > div:first-child {
+      position: sticky; top: -1.25rem; z-index: 20; background: #fff;
+      margin-top: -1.25rem; padding-top: 1.25rem; padding-bottom: .5rem;
+    }
+    @media (min-width: 640px) {
+      [id$="-modal"]:not(#lightbox-modal) > div > div:first-child {
+        top: -1.5rem; margin-top: -1.5rem; padding-top: 1.5rem;
+      }
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col selection:bg-blue-100 selection:text-blue-800">
@@ -82,7 +99,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="font-bold text-slate-900 text-base leading-tight">TripSync</h1>
-            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v2.13.9</span>
+            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v2.13.10</span>
           </div>
           <p id="mode-badge" class="text-[11px] font-medium text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded inline-block truncate max-w-[170px] sm:max-w-none">尚未連線後端</p>
         </div>
@@ -1116,7 +1133,7 @@
 
   <!-- 頁尾版本號 -->
   <footer class="w-full max-w-3xl mx-auto px-4 py-6 text-center text-xs text-slate-400">
-    TripSync · 版本 <span id="app-version-footer">v2.13.9</span>
+    TripSync · 版本 <span id="app-version-footer">v2.13.10</span>
   </footer>
 
   <!-- 輕量語法錯誤定位器：協助在 Console 顯示確切來源檔案與行號 -->
@@ -1136,7 +1153,7 @@
     // =========================================================================
     // 1. 全域狀態、常數與安全儲存工具
     // =========================================================================
-    const APP_VERSION = 'v2.13.9';
+    const APP_VERSION = 'v2.13.10';
 
     // Google Apps Script Web App 後端網址
     const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxh7tdNT3UNQAb5u_iE6Qo65mKO6pi93mEcmfRJz2ZIiEJbh1m-Iz7UyCmv10HxZqg/exec';
