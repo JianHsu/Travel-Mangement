@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
-  <title>TripSync — 旅遊行程管理 v2.13.14</title>
+  <title>TripSync — 旅遊行程管理 v2.13.15</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter + Noto Sans TC -->
@@ -99,7 +99,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="font-bold text-slate-900 text-base leading-tight">TripSync</h1>
-            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v2.13.14</span>
+            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v2.13.15</span>
           </div>
           <p id="mode-badge" class="text-[11px] font-medium text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded inline-block truncate max-w-[170px] sm:max-w-none">尚未連線後端</p>
         </div>
@@ -1135,7 +1135,7 @@
 
   <!-- 頁尾版本號 -->
   <footer class="w-full max-w-3xl mx-auto px-4 py-6 text-center text-xs text-slate-400">
-    TripSync · 版本 <span id="app-version-footer">v2.13.14</span>
+    TripSync · 版本 <span id="app-version-footer">v2.13.15</span>
   </footer>
 
   <!-- 輕量語法錯誤定位器：協助在 Console 顯示確切來源檔案與行號 -->
@@ -1155,7 +1155,7 @@
     // =========================================================================
     // 1. 全域狀態、常數與安全儲存工具
     // =========================================================================
-    const APP_VERSION = 'v2.13.14';
+    const APP_VERSION = 'v2.13.15';
 
     // Google Apps Script Web App 後端網址
     const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxh7tdNT3UNQAb5u_iE6Qo65mKO6pi93mEcmfRJz2ZIiEJbh1m-Iz7UyCmv10HxZqg/exec';
@@ -4411,6 +4411,23 @@
       renderBacklogView();
     }
 
+    // 備選清單與重要資訊共用卡片：標題 → 內容 → 分類與操作列
+    function buildListCardHtml(item, chipHtml, bodyHtml, linkBtnsHtml, editHoverCls) {
+      const iid = escapeJsStr(item.id);
+      const btn = 'write-action-btn w-8 h-8 rounded-lg text-slate-400 flex items-center justify-center transition ';
+      return '<div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200/80 shadow-2xs space-y-2">' +
+        '<h4 class="text-sm sm:text-base font-extrabold text-slate-900 break-words leading-snug">' + escapeHtml(item.title) + '</h4>' +
+        (bodyHtml ? '<div class="space-y-2">' + bodyHtml + '</div>' : '') +
+        '<div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">' +
+          chipHtml +
+          '<div class="flex items-center gap-1 shrink-0">' + linkBtnsHtml +
+            '<button type="button" onclick="openItemModal(\'' + iid + '\')" title="編輯" class="' + btn + editHoverCls + '"><i class="fa-solid fa-pen text-xs"></i></button>' +
+            '<button type="button" onclick="deleteItem(\'' + iid + '\', this)" title="刪除" class="' + btn + 'hover:text-red-600 hover:bg-red-50"><i class="fa-solid fa-trash-can text-xs"></i></button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }
+
     function renderBacklogView() {
       const container = document.getElementById('timeline-container');
       const existingBar = document.getElementById('backlog-cat-bar');
@@ -4463,33 +4480,18 @@
                 '<i class="fa-solid fa-arrow-up-right-from-square text-xs"></i></a>'
             : '';
           const locTextHtml = locInfo.displayText
-            ? '<div class="flex items-center gap-1.5 text-xs text-slate-500">' +
-                '<i class="fa-solid fa-location-dot text-rose-400 text-[11px] shrink-0"></i>' +
-                '<span class="break-words">' + escapeHtml(locInfo.displayText) + '</span>' +
+            ? '<div class="flex items-start gap-1.5 text-xs text-slate-500">' +
+                '<i class="fa-solid fa-location-dot text-rose-400 text-[11px] mt-0.5 shrink-0"></i>' +
+                '<span class="min-w-0 break-all">' + escapeHtml(locInfo.displayText) + '</span>' +
               '</div>'
             : '';
 
-          return '<div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200/80 shadow-2xs space-y-2">' +
-            '<div class="flex items-center justify-between gap-2">' +
-              '<span class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200/80 text-[10px] font-bold">' + escapeHtml(cat) + '</span>' +
-              '<div class="flex items-center gap-1 shrink-0">' +
-                mapBtnHtml +
-                extraBtnHtml +
-                '<button type="button" onclick="openItemModal(\'' + iid + '\')" title="編輯" ' +
-                  'class="write-action-btn w-8 h-8 rounded-lg text-slate-400 hover:text-amber-600 hover:bg-amber-50 flex items-center justify-center transition">' +
-                  '<i class="fa-solid fa-pen text-xs"></i></button>' +
-                '<button type="button" onclick="deleteItem(\'' + iid + '\', this)" title="刪除" ' +
-                  'class="write-action-btn w-8 h-8 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center transition">' +
-                  '<i class="fa-solid fa-trash-can text-xs"></i></button>' +
-              '</div>' +
-            '</div>' +
-            '<div class="space-y-1.5">' +
-              '<h4 class="text-sm sm:text-base font-extrabold text-slate-900 break-words leading-snug">' + escapeHtml(item.title) + '</h4>' +
+          return buildListCardHtml(item,
+            '<span class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border-amber-200/80 border text-[10px] font-bold">' + escapeHtml(cat) + '</span>',
               locTextHtml +
               buildNotesHtml(text) +
-              buildCardImagesHtml(item, meta) +
-            '</div>' +
-          '</div>';
+              buildCardImagesHtml(item, meta),
+            mapBtnHtml + extraBtnHtml, 'hover:text-amber-600 hover:bg-amber-50');
         }).join('');
         bodyHtml = '<div class="space-y-2.5">' + listHtml + '</div>';
       }
@@ -4729,7 +4731,7 @@
             ? '<span>(' + escapeHtml(itemClock) + arrTimePart + ')</span>'
             : '';
           const flightHtml = (meta.dep || meta.arr)
-            ? '<div class="inline-flex flex-wrap items-center gap-1.5 px-2.5 py-1 rounded-xl bg-sky-50 border border-sky-200/80 text-[11px] font-bold text-sky-800">' +
+            ? '<div class="flex flex-wrap items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-sky-50 border border-sky-200/80 text-[11px] font-bold text-sky-800">' +
                 '<i class="fa-solid fa-plane-departure text-sky-600"></i>' +
                 '<span>' + escapeHtml(meta.dep || '') + ' ➔ ' + escapeHtml(meta.arr || '') + '</span>' +
                 flightTimeHtml +
@@ -4744,7 +4746,7 @@
             return '<button type="button" onclick="switchTab(' + d + ')" class="px-2 py-0.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/80 text-indigo-700 text-[10px] font-bold transition">Day ' + d + ' <i class="fa-solid fa-arrow-up-right-from-square text-[8px] ml-0.5"></i></button>';
           }).join('');
           const syncTagsHtml = syncDays.length
-            ? '<div class="flex flex-wrap items-center gap-1.5">' + syncDateTextHtml + syncDayBtnsHtml + '</div>'
+            ? '<div class="space-y-1.5">' + (syncDateTextHtml ? '<div>' + syncDateTextHtml + '</div>' : '') + '<div class="flex flex-wrap gap-1.5">' + syncDayBtnsHtml + '</div></div>'
             : '';
 
           const mapBtnHtml = locInfo.mapUrl
@@ -4758,35 +4760,20 @@
                 '<i class="fa-solid fa-arrow-up-right-from-square text-xs"></i></a>'
             : '';
           const locTextHtml = locInfo.displayText
-            ? '<div class="flex items-center gap-1.5 text-xs text-slate-500">' +
-                '<i class="fa-solid fa-location-dot text-rose-400 text-[11px] shrink-0"></i>' +
-                '<span class="break-words">' + escapeHtml(locInfo.displayText) + '</span>' +
+            ? '<div class="flex items-start gap-1.5 text-xs text-slate-500">' +
+                '<i class="fa-solid fa-location-dot text-rose-400 text-[11px] mt-0.5 shrink-0"></i>' +
+                '<span class="min-w-0 break-all">' + escapeHtml(locInfo.displayText) + '</span>' +
               '</div>'
             : '';
 
-          return '<div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200/80 shadow-2xs space-y-2">' +
-            '<div class="flex items-center justify-between gap-2">' +
-              '<span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200/80 text-[10px] font-bold">' + escapeHtml(cat) + '</span>' +
-              '<div class="flex items-center gap-1 shrink-0">' +
-                mapBtnHtml +
-                extraBtnHtml +
-                '<button type="button" onclick="openItemModal(\'' + iid + '\')" title="編輯" ' +
-                  'class="write-action-btn w-8 h-8 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 flex items-center justify-center transition">' +
-                  '<i class="fa-solid fa-pen text-xs"></i></button>' +
-                '<button type="button" onclick="deleteItem(\'' + iid + '\', this)" title="刪除" ' +
-                  'class="write-action-btn w-8 h-8 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center transition">' +
-                  '<i class="fa-solid fa-trash-can text-xs"></i></button>' +
-              '</div>' +
-            '</div>' +
-            '<div class="space-y-1.5">' +
-              '<h4 class="text-sm sm:text-base font-extrabold text-slate-900 break-words leading-snug">' + escapeHtml(item.title) + '</h4>' +
+          return buildListCardHtml(item,
+            '<span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border-indigo-200/80 border text-[10px] font-bold">' + escapeHtml(cat) + '</span>',
               flightHtml +
               syncTagsHtml +
               locTextHtml +
               buildNotesHtml(text) +
-              buildCardImagesHtml(item, meta) +
-            '</div>' +
-          '</div>';
+              buildCardImagesHtml(item, meta),
+            mapBtnHtml + extraBtnHtml, 'hover:text-indigo-600 hover:bg-indigo-50');
         }).join('');
         bodyHtml = '<div class="space-y-2.5">' + listHtml + '</div>';
       }
