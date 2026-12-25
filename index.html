@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
-  <title>TripSync — 旅遊行程管理 v2.13.13</title>
+  <title>TripSync — 旅遊行程管理 v2.13.14</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter + Noto Sans TC -->
@@ -99,7 +99,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="font-bold text-slate-900 text-base leading-tight">TripSync</h1>
-            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v2.13.13</span>
+            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v2.13.14</span>
           </div>
           <p id="mode-badge" class="text-[11px] font-medium text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded inline-block truncate max-w-[170px] sm:max-w-none">尚未連線後端</p>
         </div>
@@ -1135,7 +1135,7 @@
 
   <!-- 頁尾版本號 -->
   <footer class="w-full max-w-3xl mx-auto px-4 py-6 text-center text-xs text-slate-400">
-    TripSync · 版本 <span id="app-version-footer">v2.13.13</span>
+    TripSync · 版本 <span id="app-version-footer">v2.13.14</span>
   </footer>
 
   <!-- 輕量語法錯誤定位器：協助在 Console 顯示確切來源檔案與行號 -->
@@ -1155,7 +1155,7 @@
     // =========================================================================
     // 1. 全域狀態、常數與安全儲存工具
     // =========================================================================
-    const APP_VERSION = 'v2.13.13';
+    const APP_VERSION = 'v2.13.14';
 
     // Google Apps Script Web App 後端網址
     const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxh7tdNT3UNQAb5u_iE6Qo65mKO6pi93mEcmfRJz2ZIiEJbh1m-Iz7UyCmv10HxZqg/exec';
@@ -3169,7 +3169,7 @@
         accent.className = 'h-1.5 w-full bg-gradient-to-r from-indigo-500 to-violet-500 transition-colors duration-200';
         iconWrap.className = 'w-8 h-8 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0 transition-colors';
         icon.className = 'fa-solid fa-circle-info text-xs';
-        title.textContent = '重要資訊（航班 / 住宿 / 票券）';
+        title.textContent = '重要資訊';
         addBtn.className = 'write-action-btn shrink-0 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-1.5';
         addLabel.textContent = '新增資訊';
         renderInfoView();
@@ -5116,12 +5116,12 @@
       }).join('');
 
       const summaryCardHtml =
-        '<div class="bg-gradient-to-br from-emerald-600 to-teal-700 text-white rounded-3xl p-5 shadow-sm space-y-3.5">' +
+        '<div class="bg-gradient-to-br from-emerald-600 to-teal-700 text-white rounded-2xl p-4 shadow-sm space-y-2.5">' +
           '<div class="flex items-center justify-between gap-2">' +
             '<span class="min-w-0 text-xs font-semibold text-emerald-100">旅程累計花費 · 共 ' + expenses.length + ' 筆</span>' +
             '<span class="px-2.5 py-0.5 rounded-full bg-white/15 text-[11px] font-bold shrink-0 whitespace-nowrap">TWD 結算</span>' +
           '</div>' +
-          '<div class="text-3xl sm:text-4xl font-extrabold tracking-tight break-all">NT$ ' + Math.round(totalTwd).toLocaleString() + '</div>' +
+          '<div class="text-3xl font-extrabold tracking-tight break-all">NT$ ' + Math.round(totalTwd).toLocaleString() + '</div>' +
           origRowHtml +
           '<div class="pt-3 border-t border-white/20 flex flex-wrap items-center justify-between gap-2">' +
             '<div class="min-w-0 flex flex-wrap items-center gap-1.5">' +
@@ -5192,17 +5192,22 @@
             ? 'bg-rose-50 text-rose-700 border-rose-200'
             : 'bg-slate-50 text-slate-500 border-slate-200';
         const sign = net >= 0 ? '+' : '';
-        return '<span class="px-2.5 py-1 rounded-xl border text-[11px] font-bold ' + cls + '">' + escapeHtml(getMemberName(em)) + '：' + sign + 'NT$ ' + net.toLocaleString() + '</span>';
+        return '<div class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl border text-xs font-bold ' + cls + '">' +
+          '<span class="truncate">' + escapeHtml(getMemberName(em)) + '</span>' +
+          '<span class="shrink-0">' + sign + net.toLocaleString() + '</span></div>';
       }).join('');
 
       const settleHtml =
         '<div class="bg-white rounded-2xl p-4 border border-slate-200/80 space-y-3">' +
           '<h4 class="text-xs sm:text-sm font-extrabold text-slate-800 flex items-center gap-1.5">' +
             '<i class="fa-solid fa-hand-holding-dollar text-emerald-600"></i>' +
-            '<span>結算轉帳建議（統一以新台幣計價）</span>' +
+            '<span>轉帳建議</span>' +
           '</h4>' +
           transfersBlockHtml +
-          '<div class="flex flex-wrap gap-2 pt-2 border-t border-slate-100">' + balanceBadgesHtml + '</div>' +
+          '<div class="pt-2 border-t border-slate-100 space-y-1.5">' +
+            '<p class="text-[11px] font-semibold text-slate-400">各人收支（NT$，＋應收／－應付）</p>' +
+            '<div class="grid grid-cols-2 gap-1.5">' + balanceBadgesHtml + '</div>' +
+          '</div>' + '</div>' +
         '</div>';
 
       const listHtml = expenses.map(function (exp) {
@@ -5224,31 +5229,25 @@
           ? '<div class="text-[11px] font-semibold text-slate-400">' + escapeHtml(cur) + ' ' + amt.toLocaleString() + '</div>'
           : '';
 
-        return '<div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs space-y-2">' +
+        const actionBtn = 'write-action-btn w-8 h-8 rounded-lg text-slate-400 flex items-center justify-center transition ';
+        return '<div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-2xs space-y-1.5">' +
           '<div class="flex items-start justify-between gap-3">' +
-            '<div class="min-w-0 flex-1 space-y-1">' +
-              '<div class="flex flex-wrap items-center gap-1.5">' +
-                '<span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[10px] font-bold">' + escapeHtml(catLabel) + '</span>' +
-                '<h4 class="text-sm sm:text-base font-extrabold text-slate-900 break-words">' + escapeHtml(exp.title) + '</h4>' +
-              '</div>' +
-              '<div class="text-xs text-slate-500">' +
-                '<span class="font-bold text-slate-700">' + escapeHtml(getMemberName(meta.payer)) + '</span> 先付 · ' +
-                split.length + ' 人分攤（每人約 NT$ ' + perPersonTwd.toLocaleString() + '）' +
-              '</div>' +
-              '<div class="text-[11px] text-slate-400">分攤：' + split.map(function (em) { return escapeHtml(getMemberName(em)); }).join('、') + '</div>' +
-              notesRowHtml +
-            '</div>' +
-            '<div class="text-right shrink-0 space-y-1">' +
+            '<h4 class="min-w-0 flex-1 text-sm sm:text-base font-extrabold text-slate-900 break-words">' + escapeHtml(exp.title) + '</h4>' +
+            '<div class="text-right shrink-0">' +
               '<div class="text-sm sm:text-base font-extrabold text-emerald-700">NT$ ' + twd.toLocaleString() + '</div>' +
               origAmtHtml +
-              '<div class="flex items-center justify-end gap-1 pt-1">' +
-                '<button type="button" onclick="openExpenseModal(\'' + iid + '\')" title="編輯" ' +
-                  'class="write-action-btn w-7 h-7 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 flex items-center justify-center transition">' +
-                  '<i class="fa-solid fa-pen text-[11px]"></i></button>' +
-                '<button type="button" onclick="deleteExpense(\'' + iid + '\', this)" title="刪除" ' +
-                  'class="write-action-btn w-7 h-7 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center transition">' +
-                  '<i class="fa-solid fa-trash-can text-[11px]"></i></button>' +
-              '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">' +
+            '<span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[10px] font-bold">' + escapeHtml(catLabel) + '</span>' +
+            '<span><span class="font-bold text-slate-700">' + escapeHtml(getMemberName(meta.payer)) + '</span> 先付 · 每人 NT$ ' + perPersonTwd.toLocaleString() + '</span>' +
+          '</div>' +
+          notesRowHtml +
+          '<div class="flex items-center justify-between gap-2">' +
+            '<div class="min-w-0 text-[11px] text-slate-400">' + split.length + ' 人分攤：' + split.map(function (em) { return escapeHtml(getMemberName(em)); }).join('、') + '</div>' +
+            '<div class="flex items-center shrink-0">' +
+              '<button type="button" onclick="openExpenseModal(\'' + iid + '\')" title="編輯" class="' + actionBtn + 'hover:text-emerald-600 hover:bg-emerald-50"><i class="fa-solid fa-pen text-[11px]"></i></button>' +
+              '<button type="button" onclick="deleteExpense(\'' + iid + '\', this)" title="刪除" class="' + actionBtn + 'hover:text-red-600 hover:bg-red-50"><i class="fa-solid fa-trash-can text-[11px]"></i></button>' +
             '</div>' +
           '</div>' +
           buildCardImagesHtml(exp, meta) +
@@ -5523,38 +5522,37 @@
       const addBarHtml =
         '<form onsubmit="addChecklistItem(event)" class="bg-white rounded-2xl p-3.5 border border-rose-200/80 shadow-2xs space-y-2.5">' +
           '<div class="flex items-center gap-2">' +
-            '<input type="text" id="quick-pack-input" required placeholder="新增行前待辦或必帶物品（例如：護照、網卡、換日幣）..." ' +
+            '<input type="text" id="quick-pack-input" required placeholder="新增待辦或必帶物品" ' +
               'class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-50 focus:bg-white border border-slate-200 focus:ring-2 focus:ring-rose-500 outline-none text-xs sm:text-sm">' +
             '<button type="submit" ' +
               'class="write-action-btn px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold shrink-0 transition">' +
               '<i class="fa-solid fa-plus mr-1"></i>新增' +
             '</button>' +
           '</div>' +
-          '<div class="pt-2 border-t border-slate-100 space-y-2">' +
-            '<div class="flex flex-wrap items-center gap-2">' +
-              '<span class="text-xs font-semibold text-slate-600 flex items-center gap-1 shrink-0">' +
-                '<i class="fa-regular fa-bell text-rose-500"></i>' +
-                '<span>主動提醒 (選填)：</span>' +
-              '</span>' +
+          '<details class="pt-2 border-t border-slate-100">' +
+            '<summary class="cursor-pointer text-xs font-semibold text-slate-600 py-1"><i class="fa-regular fa-bell text-rose-500 mr-1"></i>設定主動提醒（選填）</summary>' +
+            '<div class="space-y-2 pt-2">' +
+            '<div class="grid grid-cols-2 gap-2">' +
               '<input type="date" id="quick-pack-remind-date" onchange="onQuickPackDateChange()" ' +
-                'class="px-2.5 py-1 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs font-semibold text-slate-700 outline-none focus:ring-2 focus:ring-rose-400">' +
+                'class="w-full min-w-0 h-9 px-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs font-semibold text-slate-700 outline-none focus:ring-2 focus:ring-rose-400">' +
               '<select id="quick-pack-remind-time" onchange="onPackTimeSelect(\'quick-pack-remind-date\', \'quick-pack-remind-time\')" ' +
-                'class="px-2.5 py-1 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs font-semibold text-slate-700 outline-none focus:ring-2 focus:ring-rose-400">' +
+                'class="w-full min-w-0 h-9 px-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs font-semibold text-slate-700 outline-none focus:ring-2 focus:ring-rose-400">' +
                 buildPackTimeOptionsHtml('') +
               '</select>' +
               '<button type="button" id="quick-pack-clear-remind" onclick="clearQuickPackReminder()" ' +
                 'class="hidden px-2 py-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 text-[11px] font-semibold transition">清除</button>' +
             '</div>' +
             '<div class="flex flex-wrap items-center gap-1.5">' +
-              '<span class="text-[10px] text-slate-400 font-medium">快速設定日期：</span>' +
+              '<span class="text-[10px] text-slate-400 font-medium">快速設定：</span>' +
               '<button type="button" onclick="applyPackOffsetDays(\'quick-pack-remind-date\', -30)" class="px-2 py-0.5 rounded-lg bg-rose-50/70 hover:bg-rose-100 text-rose-700 text-[11px] font-semibold transition">出發前 30 天</button>' +
               '<button type="button" onclick="applyPackOffsetDays(\'quick-pack-remind-date\', -7)" class="px-2 py-0.5 rounded-lg bg-rose-50/70 hover:bg-rose-100 text-rose-700 text-[11px] font-semibold transition">前 7 天</button>' +
               '<button type="button" onclick="applyPackOffsetDays(\'quick-pack-remind-date\', -3)" class="px-2 py-0.5 rounded-lg bg-rose-50/70 hover:bg-rose-100 text-rose-700 text-[11px] font-semibold transition">前 3 天</button>' +
               '<button type="button" onclick="applyPackOffsetDays(\'quick-pack-remind-date\', -1)" class="px-2 py-0.5 rounded-lg bg-rose-50/70 hover:bg-rose-100 text-rose-700 text-[11px] font-semibold transition">前 1 天</button>' +
               '<button type="button" onclick="applyPackOffsetDays(\'quick-pack-remind-date\', 0)" class="px-2 py-0.5 rounded-lg bg-rose-50/70 hover:bg-rose-100 text-rose-700 text-[11px] font-semibold transition">出發當天</button>' +
-              lineStatusHint +
             '</div>' +
-          '</div>' +
+            '</div>' +
+          '</details>' +
+          '<div class="flex">' + lineStatusHint + '</div>' +
         '</form>';
 
       const progressHtml = items.length
