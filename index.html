@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
-  <title>TripSync — 旅遊行程管理 v2.13.10</title>
+  <title>TripSync — 旅遊行程管理 v2.13.11</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter + Noto Sans TC -->
@@ -99,7 +99,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="font-bold text-slate-900 text-base leading-tight">TripSync</h1>
-            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v2.13.10</span>
+            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v2.13.11</span>
           </div>
           <p id="mode-badge" class="text-[11px] font-medium text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded inline-block truncate max-w-[170px] sm:max-w-none">尚未連線後端</p>
         </div>
@@ -495,9 +495,9 @@
               </a>
             </div>
             <div class="flex items-center gap-2">
-              <input type="text" id="info-flight-no" placeholder="輸入班號，例如 JX800、BR198、CI100"
+              <input type="text" id="info-flight-no" placeholder="班號，例如 JX800"
                 onkeydown="handleFlightNoKeydown(event)"
-                class="flex-1 px-3.5 py-2 rounded-xl border border-sky-200 bg-white focus:ring-2 focus:ring-sky-500 outline-none text-sm font-bold uppercase tracking-wide">
+                class="min-w-0 flex-1 px-3.5 py-2 rounded-xl border border-sky-200 bg-white focus:ring-2 focus:ring-sky-500 outline-none text-sm font-bold uppercase tracking-wide">
               <button type="button" id="info-flight-lookup-btn" onclick="lookupFlightInfo()"
                 class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 active:scale-[0.98] text-white text-xs font-bold shadow-2xs transition flex items-center gap-1.5 shrink-0">
                 <i class="fa-solid fa-magnifying-glass text-[11px]"></i>
@@ -566,10 +566,10 @@
           </div>
           <div class="flex items-center gap-2">
             <select id="item-hour" onchange="onItemHourChange()"
-              class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-blue-500"></select>
+              class="min-w-0 flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-blue-500"></select>
             <span class="font-bold text-slate-400">:</span>
             <select id="item-min"
-              class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-blue-500"></select>
+              class="min-w-0 flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-blue-500"></select>
             <button type="button" onclick="nudgeItemTime(-15)" class="px-2.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-xs font-bold text-slate-600 transition">-15m</button>
             <button type="button" onclick="nudgeItemTime(15)" class="px-2.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-xs font-bold text-slate-600 transition">+15m</button>
             <button type="button" onclick="clearItemTime()" class="px-2.5 py-2 rounded-xl text-slate-400 hover:text-red-500 hover:bg-red-50 text-xs font-semibold transition">清除</button>
@@ -923,7 +923,7 @@
 
         <div class="flex items-center gap-2 pt-1">
           <select id="trip-fx-add-currency"
-            class="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 outline-none focus:ring-2 focus:ring-emerald-500"></select>
+            class="min-w-0 flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 outline-none focus:ring-2 focus:ring-emerald-500"></select>
           <button type="button" onclick="addTripFxRow()"
             class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition shrink-0">
             <i class="fa-solid fa-plus mr-1"></i>加入幣別
@@ -1133,7 +1133,7 @@
 
   <!-- 頁尾版本號 -->
   <footer class="w-full max-w-3xl mx-auto px-4 py-6 text-center text-xs text-slate-400">
-    TripSync · 版本 <span id="app-version-footer">v2.13.10</span>
+    TripSync · 版本 <span id="app-version-footer">v2.13.11</span>
   </footer>
 
   <!-- 輕量語法錯誤定位器：協助在 Console 顯示確切來源檔案與行號 -->
@@ -1153,7 +1153,7 @@
     // =========================================================================
     // 1. 全域狀態、常數與安全儲存工具
     // =========================================================================
-    const APP_VERSION = 'v2.13.10';
+    const APP_VERSION = 'v2.13.11';
 
     // Google Apps Script Web App 後端網址
     const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxh7tdNT3UNQAb5u_iE6Qo65mKO6pi93mEcmfRJz2ZIiEJbh1m-Iz7UyCmv10HxZqg/exec';
