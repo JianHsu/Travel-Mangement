@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
-  <title>TripSync — 旅遊行程管理 v2.13.15</title>
+  <title>TripSync — 旅遊行程管理 v2.13.16</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter + Noto Sans TC -->
@@ -99,7 +99,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="font-bold text-slate-900 text-base leading-tight">TripSync</h1>
-            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v2.13.15</span>
+            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v2.13.16</span>
           </div>
           <p id="mode-badge" class="text-[11px] font-medium text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded inline-block truncate max-w-[170px] sm:max-w-none">尚未連線後端</p>
         </div>
@@ -1135,7 +1135,7 @@
 
   <!-- 頁尾版本號 -->
   <footer class="w-full max-w-3xl mx-auto px-4 py-6 text-center text-xs text-slate-400">
-    TripSync · 版本 <span id="app-version-footer">v2.13.15</span>
+    TripSync · 版本 <span id="app-version-footer">v2.13.16</span>
   </footer>
 
   <!-- 輕量語法錯誤定位器：協助在 Console 顯示確切來源檔案與行號 -->
@@ -1155,7 +1155,7 @@
     // =========================================================================
     // 1. 全域狀態、常數與安全儲存工具
     // =========================================================================
-    const APP_VERSION = 'v2.13.15';
+    const APP_VERSION = 'v2.13.16';
 
     // Google Apps Script Web App 後端網址
     const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxh7tdNT3UNQAb5u_iE6Qo65mKO6pi93mEcmfRJz2ZIiEJbh1m-Iz7UyCmv10HxZqg/exec';
@@ -4416,15 +4416,15 @@
       const iid = escapeJsStr(item.id);
       const btn = 'write-action-btn w-8 h-8 rounded-lg text-slate-400 flex items-center justify-center transition ';
       return '<div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200/80 shadow-2xs space-y-2">' +
-        '<h4 class="text-sm sm:text-base font-extrabold text-slate-900 break-words leading-snug">' + escapeHtml(item.title) + '</h4>' +
-        (bodyHtml ? '<div class="space-y-2">' + bodyHtml + '</div>' : '') +
-        '<div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">' +
+        '<div class="flex items-center justify-between gap-2">' +
           chipHtml +
           '<div class="flex items-center gap-1 shrink-0">' + linkBtnsHtml +
             '<button type="button" onclick="openItemModal(\'' + iid + '\')" title="編輯" class="' + btn + editHoverCls + '"><i class="fa-solid fa-pen text-xs"></i></button>' +
             '<button type="button" onclick="deleteItem(\'' + iid + '\', this)" title="刪除" class="' + btn + 'hover:text-red-600 hover:bg-red-50"><i class="fa-solid fa-trash-can text-xs"></i></button>' +
           '</div>' +
         '</div>' +
+        '<h4 class="text-sm sm:text-base font-extrabold text-slate-900 break-words leading-snug">' + escapeHtml(item.title) + '</h4>' +
+        (bodyHtml ? '<div class="space-y-2">' + bodyHtml + '</div>' : '') +
       '</div>';
     }
 
