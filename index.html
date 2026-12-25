@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
-  <title>TripSync — 旅遊行程管理 v2.13.12</title>
+  <title>TripSync — 旅遊行程管理 v2.13.13</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter + Noto Sans TC -->
@@ -99,7 +99,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="font-bold text-slate-900 text-base leading-tight">TripSync</h1>
-            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v2.13.12</span>
+            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v2.13.13</span>
           </div>
           <p id="mode-badge" class="text-[11px] font-medium text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded inline-block truncate max-w-[170px] sm:max-w-none">尚未連線後端</p>
         </div>
@@ -1135,7 +1135,7 @@
 
   <!-- 頁尾版本號 -->
   <footer class="w-full max-w-3xl mx-auto px-4 py-6 text-center text-xs text-slate-400">
-    TripSync · 版本 <span id="app-version-footer">v2.13.12</span>
+    TripSync · 版本 <span id="app-version-footer">v2.13.13</span>
   </footer>
 
   <!-- 輕量語法錯誤定位器：協助在 Console 顯示確切來源檔案與行號 -->
@@ -1155,7 +1155,7 @@
     // =========================================================================
     // 1. 全域狀態、常數與安全儲存工具
     // =========================================================================
-    const APP_VERSION = 'v2.13.12';
+    const APP_VERSION = 'v2.13.13';
 
     // Google Apps Script Web App 後端網址
     const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxh7tdNT3UNQAb5u_iE6Qo65mKO6pi93mEcmfRJz2ZIiEJbh1m-Iz7UyCmv10HxZqg/exec';
@@ -5104,7 +5104,7 @@
       });
 
       const origPills = Object.keys(origByCur).map(function (cur) {
-        return '<span class="px-2.5 py-0.5 rounded-full bg-white/15 text-white text-[11px] font-bold">' + escapeHtml(cur) + ' ' + Math.round(origByCur[cur]).toLocaleString() + '</span>';
+        return '<span class="px-2.5 py-0.5 rounded-full bg-white/15 text-white text-[11px] font-bold whitespace-nowrap">' + escapeHtml(cur) + ' ' + Math.round(origByCur[cur]).toLocaleString() + '</span>';
       }).join('');
       const origRowHtml = origPills
         ? '<div class="flex flex-wrap items-center gap-1.5 text-xs"><span class="text-emerald-100/90 font-medium">原幣小計：</span>' + origPills + '</div>'
@@ -5112,23 +5112,23 @@
 
       const ratePills = Array.from(usedForeignSet).map(function (cur) {
         const r = Number(fxData.rates[cur]) || DEFAULT_FX_RATES[cur] || 1;
-        return '<span class="px-2.5 py-1 rounded-xl bg-white/15 text-white text-xs font-bold">1 ' + escapeHtml(cur) + ' = ' + r + ' TWD</span>';
+        return '<span class="px-2.5 py-1 rounded-xl bg-white/15 text-white text-xs font-bold whitespace-nowrap">1 ' + escapeHtml(cur) + ' = ' + r + ' TWD</span>';
       }).join('');
 
       const summaryCardHtml =
         '<div class="bg-gradient-to-br from-emerald-600 to-teal-700 text-white rounded-3xl p-5 shadow-sm space-y-3.5">' +
           '<div class="flex items-center justify-between gap-2">' +
-            '<span class="text-xs font-semibold text-emerald-100">旅程累計花費（統一台幣計價 · 共 ' + expenses.length + ' 筆）</span>' +
-            '<span class="px-2.5 py-0.5 rounded-full bg-white/15 text-[11px] font-bold">TWD 結算</span>' +
+            '<span class="min-w-0 text-xs font-semibold text-emerald-100">旅程累計花費 · 共 ' + expenses.length + ' 筆</span>' +
+            '<span class="px-2.5 py-0.5 rounded-full bg-white/15 text-[11px] font-bold shrink-0 whitespace-nowrap">TWD 結算</span>' +
           '</div>' +
-          '<div class="text-3xl sm:text-4xl font-extrabold tracking-tight">NT$ ' + Math.round(totalTwd).toLocaleString() + '</div>' +
+          '<div class="text-3xl sm:text-4xl font-extrabold tracking-tight break-all">NT$ ' + Math.round(totalTwd).toLocaleString() + '</div>' +
           origRowHtml +
           '<div class="pt-3 border-t border-white/20 flex flex-wrap items-center justify-between gap-2">' +
-            '<div class="flex flex-wrap items-center gap-1.5">' +
+            '<div class="min-w-0 flex flex-wrap items-center gap-1.5">' +
               (ratePills || '<span class="px-2.5 py-1 rounded-xl bg-white/15 text-white text-xs font-bold">1 TWD = 1 TWD</span>') +
             '</div>' +
             '<button type="button" onclick="openTripFxModal()" ' +
-              'class="write-action-btn px-3 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-white text-xs font-bold transition flex items-center gap-1.5 shrink-0">' +
+              'class="write-action-btn px-3 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-white text-xs font-bold transition flex items-center gap-1.5 shrink-0 ml-auto whitespace-nowrap">' +
               '<i class="fa-solid fa-pen text-[10px]"></i>' +
               '<span>修改匯率</span>' +
             '</button>' +
