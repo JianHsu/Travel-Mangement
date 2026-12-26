@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
-  <title>TripSync — 旅遊行程管理 v2.13.18</title>
+  <title>TripSync — 旅遊行程管理 v2.13.19</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter + Noto Sans TC -->
@@ -99,7 +99,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="font-bold text-slate-900 text-base leading-tight">TripSync</h1>
-            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v2.13.18</span>
+            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v2.13.19</span>
           </div>
           <p id="mode-badge" class="text-[11px] font-medium text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded inline-block truncate max-w-[170px] sm:max-w-none">尚未連線後端</p>
         </div>
@@ -603,7 +603,7 @@
             <div class="text-xs font-bold text-slate-700 flex items-center gap-1.5 min-w-0">
               <i class="fa-brands fa-google-drive text-blue-600 shrink-0"></i>
               <span class="truncate">附加圖片 / 票券 / 截圖</span>
-              <span id="item-images-count" class="text-[11px] font-semibold text-slate-500 shrink-0">(0/4)</span>
+              <span id="item-images-count" class="text-[11px] font-semibold text-slate-500 shrink-0">(0 張)</span>
             </div>
             <button type="button" id="item-upload-img-btn" onclick="triggerImageUploadPicker('item')"
               class="write-action-btn shrink-0 px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-700 text-xs font-bold transition flex items-center gap-1.5 whitespace-nowrap">
@@ -817,7 +817,7 @@
             <div class="text-xs font-bold text-emerald-900 flex items-center gap-1.5 min-w-0">
               <i class="fa-brands fa-google-drive text-emerald-600 shrink-0"></i>
               <span class="truncate">附加收據 / 發票照片</span>
-              <span id="expense-images-count" class="text-[11px] font-semibold text-emerald-700/80 shrink-0">(0/4)</span>
+              <span id="expense-images-count" class="text-[11px] font-semibold text-emerald-700/80 shrink-0">(0 張)</span>
             </div>
             <button type="button" id="expense-upload-img-btn" onclick="triggerImageUploadPicker('expense')"
               class="write-action-btn shrink-0 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-xs font-bold transition flex items-center gap-1.5 whitespace-nowrap">
@@ -1135,7 +1135,7 @@
 
   <!-- 頁尾版本號 -->
   <footer class="w-full max-w-3xl mx-auto px-4 py-6 text-center text-xs text-slate-400">
-    TripSync · 版本 <span id="app-version-footer">v2.13.18</span>
+    TripSync · 版本 <span id="app-version-footer">v2.13.19</span>
   </footer>
 
   <!-- 輕量語法錯誤定位器：協助在 Console 顯示確切來源檔案與行號 -->
@@ -1155,7 +1155,7 @@
     // =========================================================================
     // 1. 全域狀態、常數與安全儲存工具
     // =========================================================================
-    const APP_VERSION = 'v2.13.18';
+    const APP_VERSION = 'v2.13.19';
 
     // Google Apps Script Web App 後端網址
     const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxh7tdNT3UNQAb5u_iE6Qo65mKO6pi93mEcmfRJz2ZIiEJbh1m-Iz7UyCmv10HxZqg/exec';
@@ -1194,11 +1194,12 @@
     const AUTO_RECONNECT_COOLDOWN_MS = 15000;
 
     // Google 雲端硬碟圖片上傳與燈箱狀態
-    const MAX_ITEM_IMAGES = 4;
     const MAX_IMAGE_DIM = 1600;
     const IMAGE_JPEG_QUALITY = 0.82;
     const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
     const imageUploadingState = { item: false, expense: false };
+    const imageUploadProgress = { item: null, expense: null };
+    const draftSession = { item: 0, expense: 0 };
     const draftImages = { item: [], expense: [] };
     const pendingUploadedIds = { item: [], expense: [] };
     const removedExistingIds = { item: [], expense: [] };
@@ -2163,11 +2164,33 @@
     }
 
     function initDraftImages(kind, existingImages) {
+      draftSession[kind]++;
+      imageUploadProgress[kind] = null;
       draftImages[kind] = normalizeImageList(existingImages);
       pendingUploadedIds[kind] = [];
       removedExistingIds[kind] = [];
       imageUploadingState[kind] = false;
       renderDraftImagesSection(kind);
+    }
+
+    function renderUploadProgress(kind) {
+      const previewEl = document.getElementById(kind + '-images-preview');
+      if (!previewEl) return;
+      let box = document.getElementById(kind + '-upload-progress');
+      if (!box) {
+        box = document.createElement('div');
+        box.id = kind + '-upload-progress';
+        box.setAttribute('role', 'status');
+        previewEl.parentNode.insertBefore(box, previewEl);
+      }
+      const p = imageUploadProgress[kind];
+      box.className = p ? 'flex items-center gap-3 p-2 rounded-xl bg-blue-50 border border-blue-200' : 'hidden';
+      if (!p) { box.innerHTML = ''; return; }
+      box.innerHTML = '<img src="' + p.preview + '" alt="" class="w-12 h-12 rounded-lg object-cover shrink-0">' +
+        '<div class="flex-1 min-w-0 space-y-1.5">' +
+          '<p class="text-xs font-bold text-blue-800"><i class="fa-solid fa-spinner fa-spin mr-1"></i>上傳中 第 ' + (p.done + 1) + ' / ' + p.total + ' 張</p>' +
+          '<div class="h-1.5 rounded-full bg-blue-200 overflow-hidden"><div class="h-full bg-blue-600 transition-all" style="width:' + Math.round(p.done / p.total * 100) + '%"></div></div>' +
+        '</div>';
     }
 
     function renderDraftImagesSection(kind) {
@@ -2179,10 +2202,11 @@
       const isExpense = kind === 'expense';
 
       if (countEl) {
-        countEl.textContent = '(' + list.length + '/' + MAX_ITEM_IMAGES + ')';
+        countEl.textContent = '(' + list.length + ' 張)';
       }
+      renderUploadProgress(kind);
       if (btn) {
-        btn.disabled = uploading || list.length >= MAX_ITEM_IMAGES;
+        btn.disabled = uploading;
         if (uploading) {
           btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-[11px]"></i><span>上傳中...</span>';
         } else {
@@ -2217,11 +2241,6 @@
       if (!requireOnline('上傳圖片')) return;
       if (!currentTrip) return;
       if (imageUploadingState[kind]) return;
-      const list = draftImages[kind] || [];
-      if (list.length >= MAX_ITEM_IMAGES) {
-        showToast('單筆最多可附加 ' + MAX_ITEM_IMAGES + ' 張圖片', 'info');
-        return;
-      }
       const input = document.getElementById(kind + '-image-file-input');
       if (input) input.click();
     }
@@ -2235,51 +2254,53 @@
       if (!requireOnline('上傳圖片')) return;
       if (!currentTrip) return;
 
-      const remaining = MAX_ITEM_IMAGES - draftImages[kind].length;
-      if (remaining <= 0) {
-        showToast('單筆最多可附加 ' + MAX_ITEM_IMAGES + ' 張圖片', 'info');
-        return;
-      }
-
-      const targets = files.slice(0, remaining);
-      if (files.length > remaining) {
-        showToast('已超過 ' + MAX_ITEM_IMAGES + ' 張上限，僅上傳前 ' + remaining + ' 張', 'info');
-      }
-
-      imageUploadingState[kind] = true;
-      renderDraftImagesSection(kind);
+      const session = draftSession[kind];
+      const tripId = currentTrip.id;
       let okCount = 0;
+      let lastError = '';
+      imageUploadingState[kind] = true;
 
-      try {
-        for (let i = 0; i < targets.length; i++) {
-          const file = targets[i];
-          const compressed = await compressImageFile(file);
+      // 一張一張上傳；單張失敗不影響其他張
+      for (let i = 0; i < files.length; i++) {
+        const preview = URL.createObjectURL(files[i]);
+        imageUploadProgress[kind] = { done: i, total: files.length, preview: preview };
+        renderDraftImagesSection(kind);
+        try {
+          const compressed = await compressImageFile(files[i]);
+          if (session !== draftSession[kind]) break;
           const res = await callApi({
             action: 'uploadImage',
-            tripId: currentTrip.id,
+            tripId: tripId,
             mimeType: compressed.mimeType,
             base64Data: compressed.base64Data,
             fileName: compressed.fileName
           });
-          if (res && res.image && res.image.id) {
-            const uploadedObj = {
-              id: String(res.image.id),
-              name: String(res.image.name || compressed.fileName)
-            };
-            draftImages[kind].push(uploadedObj);
-            pendingUploadedIds[kind].push(uploadedObj.id);
-            okCount++;
-            renderDraftImagesSection(kind);
+          if (!res || !res.image || !res.image.id) throw new Error('伺服器未回傳圖片');
+          // 視窗已關閉：刪掉剛傳上去的圖片，避免留下孤兒檔案
+          if (session !== draftSession[kind]) {
+            callApi({ action: 'deleteImage', fileId: String(res.image.id), tripId: tripId }, { skipOfflineMark: true }).catch(function () {});
+            break;
           }
+          draftImages[kind].push({ id: String(res.image.id), name: String(res.image.name || compressed.fileName) });
+          pendingUploadedIds[kind].push(String(res.image.id));
+          okCount++;
+        } catch (err) {
+          lastError = err.message;
+          if (isOfflineMode) break;
+        } finally {
+          URL.revokeObjectURL(preview);
         }
-        if (okCount > 0) {
-          showToast('已上傳 ' + okCount + ' 張圖片至雲端硬碟，請記得按下儲存！', 'success');
-        }
-      } catch (err) {
-        showToast('圖片上傳失敗：' + err.message, 'error');
-      } finally {
-        imageUploadingState[kind] = false;
-        renderDraftImagesSection(kind);
+        if (session !== draftSession[kind]) break;
+      }
+
+      if (session !== draftSession[kind]) return;
+      imageUploadingState[kind] = false;
+      imageUploadProgress[kind] = null;
+      renderDraftImagesSection(kind);
+      if (lastError) {
+        showToast((files.length - okCount) + ' 張未上傳成功：' + lastError, 'error');
+      } else if (okCount > 0) {
+        showToast('已上傳 ' + okCount + ' 張圖片，請記得按下儲存！', 'success');
       }
     }
 
@@ -2306,6 +2327,8 @@
     }
 
     function discardDraftImages(kind) {
+      draftSession[kind]++;
+      imageUploadProgress[kind] = null;
       const toDelete = pendingUploadedIds[kind].slice();
       const tripId = currentTrip ? currentTrip.id : '';
       draftImages[kind] = [];
@@ -2392,7 +2415,7 @@
           '<span data-count class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-black/60 text-white text-[11px] font-bold pointer-events-none">1/' + imgs.length + '</span>' +
           arrow(-1, 'left-2', 'fa-chevron-left', '上一張') + arrow(1, 'right-2', 'fa-chevron-right', '下一張') +
         '</div>' +
-        '<div data-dots class="mt-1.5 flex justify-center gap-1.5">' + dots + '</div>' +
+        '<div data-dots class="mt-1.5 justify-center gap-1.5 ' + (imgs.length > 10 ? 'hidden' : 'flex') + '">' + dots + '</div>' +
       '</div>';
     }
 
