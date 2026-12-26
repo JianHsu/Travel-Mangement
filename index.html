@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
-  <title>TripSync — 旅遊行程管理 v2.13.17</title>
+  <title>TripSync — 旅遊行程管理 v2.13.18</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter + Noto Sans TC -->
@@ -99,7 +99,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="font-bold text-slate-900 text-base leading-tight">TripSync</h1>
-            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v2.13.17</span>
+            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v2.13.18</span>
           </div>
           <p id="mode-badge" class="text-[11px] font-medium text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded inline-block truncate max-w-[170px] sm:max-w-none">尚未連線後端</p>
         </div>
@@ -1094,7 +1094,7 @@
   </div>
 
   <!-- Modal 8: 全螢幕圖片燈箱 -->
-  <div id="lightbox-modal" class="fixed inset-0 bg-slate-950/92 backdrop-blur-sm z-[110] hidden flex flex-col justify-between p-3 sm:p-5 select-none">
+  <div id="lightbox-modal" onclick="handleLightboxBackdropClick(event)" class="fixed inset-0 bg-slate-950/92 backdrop-blur-sm z-[110] hidden flex flex-col justify-between p-3 sm:p-5 select-none">
     <!-- 頂部工具列 -->
     <div class="flex items-center justify-between gap-3 text-white shrink-0">
       <div class="min-w-0 flex items-center gap-2">
@@ -1135,7 +1135,7 @@
 
   <!-- 頁尾版本號 -->
   <footer class="w-full max-w-3xl mx-auto px-4 py-6 text-center text-xs text-slate-400">
-    TripSync · 版本 <span id="app-version-footer">v2.13.17</span>
+    TripSync · 版本 <span id="app-version-footer">v2.13.18</span>
   </footer>
 
   <!-- 輕量語法錯誤定位器：協助在 Console 顯示確切來源檔案與行號 -->
@@ -1155,7 +1155,7 @@
     // =========================================================================
     // 1. 全域狀態、常數與安全儲存工具
     // =========================================================================
-    const APP_VERSION = 'v2.13.17';
+    const APP_VERSION = 'v2.13.18';
 
     // Google Apps Script Web App 後端網址
     const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxh7tdNT3UNQAb5u_iE6Qo65mKO6pi93mEcmfRJz2ZIiEJbh1m-Iz7UyCmv10HxZqg/exec';
@@ -2518,6 +2518,20 @@
       closeModal('lightbox-modal');
       const imgEl = document.getElementById('lightbox-img');
       if (imgEl) imgEl.src = '';
+    }
+
+    // 點圖片以外的空白處即關閉（含 object-contain 產生的留白）
+    function handleLightboxBackdropClick(e) {
+      if (e.target.closest('button, a')) return;
+      const img = e.target;
+      if (img.id === 'lightbox-img' && img.naturalWidth) {
+        const r = img.getBoundingClientRect();
+        const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
+        const dx = Math.abs(e.clientX - (r.left + r.width / 2));
+        const dy = Math.abs(e.clientY - (r.top + r.height / 2));
+        if (dx <= img.naturalWidth * scale / 2 && dy <= img.naturalHeight * scale / 2) return;
+      }
+      closeLightbox();
     }
 
     function handleLightboxKeydown(e) {
