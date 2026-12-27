@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
-  <title>TripSync — 旅遊行程管理 v2.13.19</title>
+  <title>TripSync — 旅遊行程管理 v2.13.20</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter + Noto Sans TC -->
@@ -99,7 +99,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="font-bold text-slate-900 text-base leading-tight">TripSync</h1>
-            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v2.13.19</span>
+            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v2.13.20</span>
           </div>
           <p id="mode-badge" class="text-[11px] font-medium text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded inline-block truncate max-w-[170px] sm:max-w-none">尚未連線後端</p>
         </div>
@@ -1135,7 +1135,7 @@
 
   <!-- 頁尾版本號 -->
   <footer class="w-full max-w-3xl mx-auto px-4 py-6 text-center text-xs text-slate-400">
-    TripSync · 版本 <span id="app-version-footer">v2.13.19</span>
+    TripSync · 版本 <span id="app-version-footer">v2.13.20</span>
   </footer>
 
   <!-- 輕量語法錯誤定位器：協助在 Console 顯示確切來源檔案與行號 -->
@@ -1155,7 +1155,7 @@
     // =========================================================================
     // 1. 全域狀態、常數與安全儲存工具
     // =========================================================================
-    const APP_VERSION = 'v2.13.19';
+    const APP_VERSION = 'v2.13.20';
 
     // Google Apps Script Web App 後端網址
     const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxh7tdNT3UNQAb5u_iE6Qo65mKO6pi93mEcmfRJz2ZIiEJbh1m-Iz7UyCmv10HxZqg/exec';
@@ -2224,7 +2224,15 @@
         const safeId = escapeJsStr(img.id);
         const thumbUrl = escapeHtml(getDriveThumbUrl(img.id, 300));
         const safeName = escapeHtml(img.name || ('圖片 ' + (idx + 1)));
-        return '<div class="relative w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden border border-slate-200 bg-white shadow-2xs group shrink-0">' +
+        const moveBtn = function (dir, icon, label, disabled) {
+          return '<button type="button" onclick="moveDraftImage(\'' + kind + '\', ' + idx + ', ' + dir + ')" aria-label="' + label + '" title="' + label + '"' + (disabled ? ' disabled' : '') +
+            ' class="flex-1 h-8 rounded-lg bg-slate-100 text-slate-600 text-[11px] disabled:opacity-30"><i class="fa-solid ' + icon + '"></i></button>';
+        };
+        const moveRow = list.length > 1
+          ? '<div class="flex gap-1">' + moveBtn(-1, 'fa-chevron-left', '往前移', idx === 0) + moveBtn(1, 'fa-chevron-right', '往後移', idx === list.length - 1) + '</div>'
+          : '';
+        return '<div class="w-16 sm:w-20 space-y-1 shrink-0">' +
+          '<div class="relative w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden border border-slate-200 bg-white shadow-2xs group">' +
           '<button type="button" onclick="openDraftLightbox(\'' + kind + '\', ' + idx + ')" class="w-full h-full block">' +
             '<img src="' + thumbUrl + '" alt="' + safeName + '" data-fallback-step="0" ' +
               'onerror="handleDriveImgError(this, \'' + safeId + '\', 300)" class="w-full h-full object-cover">' +
@@ -2233,8 +2241,20 @@
             'class="absolute top-1 right-1 w-5 h-5 rounded-full bg-slate-900/75 hover:bg-red-600 text-white text-[10px] flex items-center justify-center transition shadow">' +
             '<i class="fa-solid fa-xmark"></i>' +
           '</button>' +
+          (list.length > 1 ? '<span class="absolute bottom-1 left-1 px-1.5 rounded-full bg-slate-900/75 text-white text-[10px] font-bold pointer-events-none">' + (idx + 1) + '</span>' : '') +
+          '</div>' +
+          moveRow +
         '</div>';
       }).join('');
+    }
+
+    // 調整圖片順序；按下儲存後才會寫入
+    function moveDraftImage(kind, idx, dir) {
+      const list = draftImages[kind];
+      const to = idx + dir;
+      if (!list || to < 0 || to >= list.length) return;
+      list.splice(to, 0, list.splice(idx, 1)[0]);
+      renderDraftImagesSection(kind);
     }
 
     function triggerImageUploadPicker(kind) {
