@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
-  <title>TripSync — 旅遊行程管理 v2.13.20</title>
+  <title>TripSync — 旅遊行程管理 v2.13.22</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter + Noto Sans TC -->
@@ -99,7 +99,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="font-bold text-slate-900 text-base leading-tight">TripSync</h1>
-            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v2.13.20</span>
+            <span id="app-version-badge" class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md">v2.13.22</span>
           </div>
           <p id="mode-badge" class="text-[11px] font-medium text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded inline-block truncate max-w-[170px] sm:max-w-none">尚未連線後端</p>
         </div>
@@ -470,7 +470,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div class="space-y-1">
             <label for="item-day" class="block text-xs font-semibold text-slate-600">歸屬分頁</label>
-            <select id="item-day" onchange="handleItemDayChange()"
+            <select id="item-day" onchange="handleItemDayChange(); applyNowTimeDefault()"
               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus:ring-2 focus:ring-blue-500 outline-none text-sm"></select>
           </div>
           <div id="item-cat-wrap" class="hidden space-y-1">
@@ -587,7 +587,7 @@
 
         <div class="space-y-1">
           <label for="item-location" class="block text-xs font-semibold text-slate-600">地址或 Google Maps / 相關連結 (選填)</label>
-          <input type="text" id="item-location" placeholder="可貼上 Google Maps 分享網址、地址或預約網頁"
+          <input type="text" id="item-location" onchange="autoFillTitleFromMap()" onpaste="handleLocationPaste(event)" placeholder="可貼上 Google Maps 分享網址、地址或預約網頁"
             class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none text-sm">
         </div>
 
@@ -1135,7 +1135,7 @@
 
   <!-- 頁尾版本號 -->
   <footer class="w-full max-w-3xl mx-auto px-4 py-6 text-center text-xs text-slate-400">
-    TripSync · 版本 <span id="app-version-footer">v2.13.20</span>
+    TripSync · 版本 <span id="app-version-footer">v2.13.22</span>
   </footer>
 
   <!-- 輕量語法錯誤定位器：協助在 Console 顯示確切來源檔案與行號 -->
@@ -1155,7 +1155,7 @@
     // =========================================================================
     // 1. 全域狀態、常數與安全儲存工具
     // =========================================================================
-    const APP_VERSION = 'v2.13.20';
+    const APP_VERSION = 'v2.13.22';
 
     // Google Apps Script Web App 後端網址
     const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxh7tdNT3UNQAb5u_iE6Qo65mKO6pi93mEcmfRJz2ZIiEJbh1m-Iz7UyCmv10HxZqg/exec';
@@ -1629,6 +1629,56 @@
         selectEl.selectedIndex = 0;
       }
       return selectEl.value;
+    }
+
+    const MAP_URL_RE = /https?:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps|maps\.google\.[a-z.]+|(?:www\.)?google\.[a-z.]+\/maps)[^\s]*/i;
+
+    // 從 Google Maps 長網址取出地點名稱；取不到回傳空字串
+    function getMapNameFromUrl(url) {
+      try {
+        const u = new URL(url);
+        const m = u.pathname.match(/\/maps\/(?:place|search)\/([^\/@]+)/);
+        let name = m ? decodeURIComponent(m[1].replace(/\+/g, ' ')) : '';
+        if (!name) name = String(u.searchParams.get('q') || u.searchParams.get('query') || '').split(',')[0];
+        name = name.trim();
+        // 座標或地址不當成名稱
+        return /^(〒|日本、|[-\d.°'" NSEW,]+$)/.test(name) ? '' : name;
+      } catch (e) {
+        return '';
+      }
+    }
+
+    // 手機分享常是「名稱 + 網址」：網址放地點欄，名稱放空白的標題
+    function handleLocationPaste(e) {
+      const text = e.clipboardData ? e.clipboardData.getData('text') : '';
+      const found = text.match(MAP_URL_RE);
+      const name = found ? text.slice(0, found.index).trim().split(/\r?\n/)[0].trim() : '';
+      if (name) {
+        e.preventDefault();
+        e.target.value = found[0];
+        const title = document.getElementById('item-title');
+        if (!title.value.trim()) title.value = name;
+      }
+      setTimeout(autoFillTitleFromMap, 0);
+    }
+
+    async function autoFillTitleFromMap() {
+      const locEl = document.getElementById('item-location');
+      const title = document.getElementById('item-title');
+      const raw = locEl.value.trim();
+      const found = raw.match(MAP_URL_RE);
+      if (!found || title.value.trim()) return;
+      let name = getMapNameFromUrl(found[0]);
+      if (!name && /goo\.gl/i.test(found[0])) {
+        try {
+          const res = await callApi({ action: 'resolveMapLink', url: found[0] }, { skipOfflineMark: true });
+          name = getMapNameFromUrl(res.url);
+        } catch (err) {
+          console.warn('resolveMapLink', err.message);
+        }
+      }
+      // 等待期間使用者可能已自行輸入或換了網址
+      if (name && !title.value.trim() && locEl.value.trim() === raw) title.value = name;
     }
 
     function parseLocationInfo(location) {
@@ -3855,6 +3905,29 @@
       container.innerHTML = toolsHtml + '<div class="space-y-2">' + cardsHtml + '</div>';
     }
 
+    let itemAutoTime = '';
+
+    // 該 Day 是今天時，回傳最接近現在的時間（15 分鐘為單位），否則回傳空字串
+    function getNowTimeForDay(dayNum) {
+      if (!currentTrip || !(dayNum >= 1) || addDaysToIso(currentTrip.start_date, dayNum - 1) !== getTodayIso()) return '';
+      const now = new Date();
+      const mins = Math.min(Math.round((now.getHours() * 60 + now.getMinutes()) / 15) * 15, 23 * 60 + 45);
+      return String(Math.floor(mins / 60)).padStart(2, '0') + ':' + String(mins % 60).padStart(2, '0');
+    }
+
+    // 時間空白時帶入現在時間；切到非今天的 Day 則收回自動帶入的值
+    function applyNowTimeDefault() {
+      const now = getNowTimeForDay(Number(document.getElementById('item-day').value));
+      const cur = getItemTimeValue();
+      if (now && !cur) {
+        setItemTime(now);
+        itemAutoTime = now;
+      } else if (!now && itemAutoTime && cur === itemAutoTime) {
+        clearItemTime();
+        itemAutoTime = '';
+      }
+    }
+
     function openItemModal(itemId, defaultDay) {
       if (!currentTrip) return;
       if (!requireOnline(itemId ? '編輯項目' : '新增項目')) return;
@@ -3938,6 +4011,8 @@
       }
 
       handleItemDayChange(presetCat);
+      itemAutoTime = '';
+      applyNowTimeDefault();
       openModal('item-modal');
     }
 
@@ -4692,6 +4767,11 @@
       mSel.innerHTML = mOpts;
 
       applyBpSuggestedTime();
+      const nowTime = getNowTimeForDay(bpTargetDayNum);
+      if (nowTime) {
+        hSel.value = nowTime.slice(0, 2);
+        mSel.value = nowTime.slice(3);
+      }
       renderBacklogPickerCatBar();
       renderBacklogPickerList();
       openModal('backlog-picker-modal');
